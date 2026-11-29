@@ -1,10 +1,10 @@
-# Live Watcher · 直播观测站
+# Live Watcher
 
 Live Watcher 是一款 macOS 菜单栏应用，用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，通过UID或主页/直播间链接导入主播。
 
-**0.1.2 测试版** · **macOS 14+**
+**0.1.3 测试版** · **macOS 14+ / Arch Linux**
 
-[下载（GitHub Releases）](https://github.com/GuZhengSVT/Live-Watcher/releases) · [使用说明](<使用说明.md>) · [开发说明](<开发说明.md>)
+[Arch Linux 0.1.3 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v0.1.3) · [macOS 0.1.2 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v0.1.2) · [使用说明](<使用说明.md>) · [开发说明](<开发说明.md>)
 
 ## 界面预览
 
@@ -21,6 +21,10 @@ Live Watcher 是一款 macOS 菜单栏应用，用来查看关注的 B 站 UP �
 - **周表订阅**：支持 HTTPS 和 webcal 日历链接，在时间线汇总日程。
 - **外观**：支持日间、黑暗及跟随系统模式、五种配色和字号调整。
 - **桌面小组件**：小、中、大三种尺寸，显示正在直播的主播。
+
+## Arch Linux 移植版
+
+Rust 版支持直播检测、开播提醒、ICS 周表和与 macOS `v0.1.2` 互通的配置文件。Arch 用户可从源码构建安装包。托盘和浮动小组件的窗口行为由桌面环境与显示协议决定。见 [Arch 使用与打包说明](rust/README.md)。
 
 ## 许可证
 

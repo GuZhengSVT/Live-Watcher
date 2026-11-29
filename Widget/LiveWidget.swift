@@ -10,7 +10,7 @@ struct StationEntry: TimelineEntry {
     var avatars: [Int64: CGImage] = [:]
     var onlineRankCounts: [Int64: Int] = [:]
     static let example: StationEntry = {
-        let room = Room(uid: 1, roomID: 1, name: "观测站示例", title: "和大家一起听深夜电台",
+        let room = Room(uid: 1, roomID: 1, name: "Live Watcher 示例", title: "和大家一起听深夜电台",
                         status: 1, started: 1, categoryID: 5, category: "电台", subcategory: "音乐电台", face: nil, onlineRankCount: 128)
         return .init(date: Date(), page: WidgetLivePage(live: [Channel(room: room, checked: Date())],
                                                        pageSize: 1, requestedIndex: 0))
@@ -197,7 +197,7 @@ struct StationWidgetView: View {
             } else {
                 Spacer(minLength: 0)
                 Text(entry.error ?? "暂无正在直播的 UP 主").font(.system(size: 16, weight: .bold))
-                Text("点按打开直播观测站").font(.system(size: 12)).foregroundStyle(muted)
+                Text("点按打开 Live Watcher").font(.system(size: 12)).foregroundStyle(muted)
             }
             if small && page.pageCount > 1 {
                 pager.frame(maxWidth: .infinity, alignment: .trailing)
@@ -299,7 +299,7 @@ struct StationWidgetView: View {
 struct LiveWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "LiveWatcherStation", provider: StationProvider()) { entry in StationWidgetView(entry: entry) }
-            .configurationDisplayName("直播观测站 · Live Watcher")
+            .configurationDisplayName("Live Watcher")
             .description("查看关注的 UP 主正在进行的直播，可翻页浏览。")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }

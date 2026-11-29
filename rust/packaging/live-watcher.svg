@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Live Watcher 图标：八瓣星芒（aster），取自 macOS 版 Shared/Palette.swift 中的
+  Aster Shape。每个花瓣是一个圆角矩形，绕画布中心每 45° 旋转一次；
+  花色使用奶绿配色的强调色 #33664D，背景透明。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Live Watcher</title>
+  <g fill="#33664D">
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(0 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(45 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(90 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(135 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(180 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(225 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(270 512 512)"/>
+  <rect x="423.936" y="10.240" width="176.128" height="430.080" rx="81.920" transform="rotate(315 512 512)"/>
+  </g>
+</svg>

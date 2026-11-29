@@ -32,7 +32,7 @@ struct LiveWatcherApp: App {
                 .environment(\.watcherAppearance, appearance)
         }
         MenuBarExtra {
-            Button("打开直播观测站") { openWindow(id: "station"); NSApp.activate(ignoringOtherApps: true) }
+            Button("打开 Live Watcher") { openWindow(id: "station"); NSApp.activate(ignoringOtherApps: true) }
             if !monitor.station.live.isEmpty {
                 Divider()
                 ForEach(monitor.station.live) { channel in
@@ -44,7 +44,7 @@ struct LiveWatcherApp: App {
             Divider()
             Button("退出 Live Watcher") { NSApp.terminate(nil) }
         } label: {
-            Label("直播观测站", systemImage: monitor.station.live.isEmpty ? "antenna.radiowaves.left.and.right" : "dot.radiowaves.left.and.right")
+            Label("Live Watcher", systemImage: monitor.station.live.isEmpty ? "antenna.radiowaves.left.and.right" : "dot.radiowaves.left.and.right")
                 .task { monitor.start(); schedules.start() }
         }
     }

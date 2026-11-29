@@ -1,0 +1,112 @@
+# Maintainer: Live Watcher contributors <https://github.com/GuZhengSVT/Live-Watcher>
+#
+# 本地打包说明（tarball 模式，不依赖上游发布压缩包）：
+#   packaging/make-source.sh 会先把 rust/ 源码树打包为
+#   live-watcher-$pkgver.tar.gz，放在本文件所在目录，然后（可选）调用
+#   makepkg。tarball 内部只有一个顶层目录 live-watcher-rs/，因此 build()
+#   和 check() 都以它为工作目录。
+#
+#   首次打包（在 rust/packaging/ 下）：
+#       ./make-source.sh            # 生成 tarball 并执行 makepkg --force --cleanbuild
+#       ./make-source.sh --no-build # 只生成 tarball
+#
+#   也可以手动执行：
+#       tar -C .. --exclude=./target --exclude=./.cargo-home \
+#           -czf "live-watcher-$pkgver.tar.gz" ...   # 见 make-source.sh
+#       makepkg --force --cleanbuild
+#
+#   sha256sums 使用 SKIP 仅适用于本地自建源码包：tarball 不对外分发，
+#   每次由 make-source.sh 重新生成。若改为从网络获取源码，必须填写真实校验和。
+
+pkgname=live-watcher
+pkgver=0.1.3
+pkgrel=1
+pkgdesc='Bilibili live tracker for Linux'
+arch=('x86_64' 'aarch64')
+url='https://github.com/GuZhengSVT/Live-Watcher'
+license=('GPL-3.0-or-later')
+depends=(
+  glibc
+  gcc-libs
+  fontconfig
+  freetype2
+  glib2
+  libxkbcommon
+  libxkbcommon-x11
+  wayland
+  libx11
+  libxcb
+  libxcursor
+  libxext
+  libxfixes
+  libxinerama
+  libxi
+  libxrandr
+  libxrender
+  libglvnd
+  mesa
+  xdg-utils
+  ca-certificates
+)
+makedepends=('cargo')
+optdepends=(
+  'noto-fonts-cjk: 中日韩字体，界面和主播名中的中文需要系统已安装 CJK 字体'
+  'dunst: 桌面通知守护进程（也可使用 mako 或桌面自带实现）'
+  'gnome-shell-extension-appindicator: GNOME 下的 StatusNotifier 托盘支持'
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+# 关闭 makepkg 的 lto 选项：它会给 CFLAGS/LDFLAGS 注入 -flto=auto，
+# 而 Rust 的链接步骤会把这些参数原样交给 gcc，导致 ring（rustls 的加密后端）
+# 的静态符号在链接期找不到（undefined symbol: ring_core_*）。
+# Rust 侧已由 workspace 的 release profile 使用 thin LTO（lto = "thin"），
+# 因此不需要 makepkg 再注入一次。
+# Cargo 已剥离发行版调试信息，无需生成空的调试包。
+options=(!lto !debug)
+
+# 依赖说明：egui/eframe 通过 winit 链接 Wayland 与 X11，fontconfig 负责
+# 系统字体发现，libglvnd/mesa 提供 OpenGL；运行时通过 xdg-open 打开直播间，
+# 用 CA 证书访问 B 站 HTTPS 接口。这些包同时携带编译所需的头文件，
+# 因此 makepkg 的环境里安装了 depends 即可编译（另需 base-devel 提供
+# gcc/ld 与 pkg-config，这是 Arch 打包的常规前提）。
+
+prepare() {
+  cd "$srcdir/live-watcher-rs"
+  export CARGO_HOME="${CARGO_HOME:-$srcdir/.cargo-home}"
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$srcdir/live-watcher-rs"
+  export CARGO_HOME="${CARGO_HOME:-$srcdir/.cargo-home}"
+  cargo build --release --frozen
+}
+
+check() {
+  cd "$srcdir/live-watcher-rs"
+  export CARGO_HOME="${CARGO_HOME:-$srcdir/.cargo-home}"
+  cargo test --workspace --frozen
+}
+
+package() {
+  cd "$srcdir/live-watcher-rs"
+
+  install -Dm755 "${CARGO_TARGET_DIR:-target}/release/live-watcher" "$pkgdir/usr/bin/live-watcher"
+
+  install -Dm644 packaging/live-watcher.desktop \
+    "$pkgdir/usr/share/applications/live-watcher.desktop"
+
+  install -Dm644 packaging/live-watcher.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/live-watcher.svg"
+  install -Dm644 packaging/live-watcher.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/live-watcher.png"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  if [[ -f THIRD-PARTY-NOTICES.md ]]; then
+    install -Dm644 THIRD-PARTY-NOTICES.md \
+      "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
+  fi
+
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Live Watcher
+GenericName=Bilibili Live Tracker
+GenericName[zh_CN]=B 站直播状态跟踪
+Comment=Track Bilibili streams from your desktop and get go-live reminders
+Comment[zh_CN]=在桌面查看 B 站主播是否开播，接收开播提醒与周表时间线
+Exec=live-watcher
+Icon=live-watcher
+Terminal=false
+Categories=Network;
+StartupNotify=true
+StartupWMClass=live-watcher
+Keywords=Bilibili;live;stream;watch;reminder;timeline;
+Keywords[zh_CN]=哔哩哔哩;B站;直播;开播;提醒;周表;主播;
