@@ -17,7 +17,7 @@ struct StationEntry: TimelineEntry {
     }()
 }
 
-private enum WidgetPageSize: String, AppEnum {
+enum WidgetPageSize: String, AppEnum {
     case small, medium, large
 
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "小组件尺寸"
@@ -57,7 +57,8 @@ private extension WidgetFamily {
     }
 }
 
-private struct ChangeLiveWidgetPage: AppIntent {
+// App Intents looks this type up by name at runtime.
+struct ChangeLiveWidgetPage: AppIntent {
     static let title: LocalizedStringResource = "切换直播小组件页码"
     static let openAppWhenRun = false
     static let isDiscoverable = false
@@ -183,6 +184,7 @@ struct StationWidgetView: View {
                     if page.pageCount > 1 { pager }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             Rectangle().fill(ink.opacity(0.18)).frame(height: 1)
             if let first = page.channels.first {
                 if small {
@@ -199,7 +201,7 @@ struct StationWidgetView: View {
             }
             if small && page.pageCount > 1 {
                 pager.frame(maxWidth: .infinity, alignment: .trailing)
-            } else {
+            } else if !large || page.channels.isEmpty {
                 Spacer(minLength: 0)
             }
         }

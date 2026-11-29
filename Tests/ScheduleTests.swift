@@ -170,4 +170,52 @@ final class ScheduleTests: XCTestCase {
         try reopened.remove(original.id)
         XCTAssertTrue(reopened.subscriptions.isEmpty)
     }
+
+    @MainActor
+    func testConfigurationRestoresSubscriptionsAndTimelineVisibilityWithoutDuplicates() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let sourceSuite = UUID().uuidString
+        let localSuite = UUID().uuidString
+        let sourceDefaults = try XCTUnwrap(UserDefaults(suiteName: sourceSuite))
+        let localDefaults = try XCTUnwrap(UserDefaults(suiteName: localSuite))
+        defer {
+            sourceDefaults.removePersistentDomain(forName: sourceSuite)
+            localDefaults.removePersistentDomain(forName: localSuite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let source = ScheduleStore(file: folder.appending(path: "source.json"), defaults: sourceDefaults) { _ in
+            try ScheduleDocument(self.feed)
+        }
+        let shared = "https://example.com/shared.ics"
+        try await source.save(input: shared, channelID: 7, editing: nil)
+        try await source.save(input: "https://example.com/hidden.ics", channelID: nil, editing: nil)
+        for subscription in source.subscriptions { source.setTimelineVisible(false, for: subscription) }
+        let archive = ConfigurationBackup(scopes: [.schedules], station: Station(), schedules: try source.configurationSchedules())
+        let exported = try ConfigurationBackup.read(archive.encoded())
+        let entries = try XCTUnwrap(exported.schedules)
+        XCTAssertEqual(exported.scopes, [.schedules])
+
+        let file = folder.appending(path: "local.json")
+        let local = ScheduleStore(file: file, defaults: localDefaults) { _ in
+            try ScheduleDocument(self.feed.replacingOccurrences(of: "LAPLACE", with: "更新的周表"))
+        }
+        try await local.save(input: shared, channelID: nil, editing: nil)
+        try await local.save(input: "https://example.com/local.ics", channelID: nil, editing: nil)
+        let existing = local.subscriptions[0].id
+        let invalid = ConfigurationBackup.Schedule(url: try XCTUnwrap(URL(string: "https://example.com/invalid.ics")),
+                                                   channelID: nil, updated: Date(), text: "invalid", showsOnTimeline: false)
+        XCTAssertThrowsError(try local.prepareConfigurationImport(entries + [invalid]))
+        XCTAssertEqual(local.subscriptions.count, 2)
+        XCTAssertTrue(local.subscriptions.allSatisfy(local.showsOnTimeline))
+
+        for _ in 0..<2 { try local.importConfiguration(local.prepareConfigurationImport(entries)) }
+        let reopened = ScheduleStore(file: file, defaults: localDefaults)
+        reopened.start()
+        XCTAssertEqual(reopened.subscriptions.count, 3)
+        XCTAssertEqual(reopened.subscriptions[0].id, existing)
+        XCTAssertEqual(reopened.subscriptions[0].record.channelID, 7)
+        XCTAssertEqual(reopened.subscriptions[0].name, "更新的周表")
+        XCTAssertEqual(reopened.subscriptions[2].document.calendar.events.count, 1)
+        XCTAssertEqual(reopened.subscriptions.map(reopened.showsOnTimeline), [false, true, false])
+    }
 }

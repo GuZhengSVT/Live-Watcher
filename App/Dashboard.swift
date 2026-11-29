@@ -17,7 +17,7 @@ struct Dashboard: View {
     private var theme: AppTheme { AppTheme(palette: appearance.palette, scheme: colorScheme) }
     private var fontSize: CGFloat { CGFloat(appearance.fontSize) }
     private var versionLabel: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.1"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.2"
         return "\(version) 测试版"
     }
 

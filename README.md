@@ -2,7 +2,7 @@
 
 Live Watcher 是一款 macOS 菜单栏应用，用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，通过UID或主页/直播间链接导入主播。
 
-**0.1.1 测试版** · **macOS 14+**
+**0.1.2 测试版** · **macOS 14+**
 
 [下载（GitHub Releases）](https://github.com/GuZhengSVT/Live-Watcher/releases) · [使用说明](<使用说明.md>) · [开发说明](<开发说明.md>)
 

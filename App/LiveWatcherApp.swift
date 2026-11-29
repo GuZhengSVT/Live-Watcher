@@ -28,6 +28,7 @@ struct LiveWatcherApp: App {
         .windowToolbarStyle(.unifiedCompact)
         Settings {
             SettingsPanel(monitor: monitor)
+                .environmentObject(schedules)
                 .environment(\.watcherAppearance, appearance)
         }
         MenuBarExtra {

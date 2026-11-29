@@ -19,6 +19,73 @@ final class StationTests: XCTestCase {
     func testDynamicURLUsesCreatorUID() {
         XCTAssertEqual(room(0).dynamicURL.absoluteString, "https://space.bilibili.com/7/dynamic")
     }
+
+    func testConfigurationScopesMergeIndependently() throws {
+        var source = Station(channels: [widgetChannel(7), widgetChannel(8)])
+        source.channels[0].categoryRules = nil
+        source.channels[1].alerts = false
+        source.channels[1].categoryRules = CategoryRules(defaultAllowed: false, groups: [9: true])
+        source.preferences.appearance = Appearance(fontSize: 18, mode: .dark, palette: .winter)
+        source.preferences.interval = 120
+        source.preferences.sound = false
+        source.preferences.categories = [9]
+        let scopes = Set(ConfigurationBackup.Scope.allCases).subtracting([.schedules])
+        let original = ConfigurationBackup(scopes: scopes, station: source, schedules: nil)
+        let backup = try ConfigurationBackup.read(original.encoded())
+        XCTAssertEqual(backup.scopes, scopes)
+
+        var local = Station(channels: [Channel(room: room(1), checked: time), widgetChannel(9)], lastCheck: time)
+        local.channels[0].categoryRules = CategoryRules(defaultAllowed: false)
+        let follows = try backup.selecting([.followed]).merging(into: local).station
+        XCTAssertEqual(follows.channels.map(\.id), [7, 9, 8])
+        XCTAssertEqual(Array(follows.channels.prefix(2)), local.channels)
+        XCTAssertEqual(follows.preferences, local.preferences)
+        XCTAssertEqual(follows.lastCheck, time)
+        XCTAssertTrue(follows.channels[2].alerts)
+        XCTAssertNil(follows.channels[2].categoryRules)
+        XCTAssertFalse(follows.channels[2].room.isLive)
+
+        let reminders = try backup.selecting([.channelReminders]).merging(into: local)
+        XCTAssertEqual(reminders.skippedReminders, 1)
+        XCTAssertEqual(reminders.station.channels.map(\.id), [7, 9])
+        XCTAssertNil(reminders.station.channels[0].categoryRules)
+        XCTAssertEqual(reminders.station.channels[1], local.channels[1])
+
+        let restored = try backup.merging(into: local)
+        XCTAssertEqual(restored.skippedReminders, 0)
+        XCTAssertFalse(restored.station.channels[2].alerts)
+        XCTAssertEqual(restored.station.channels[2].categoryRules, source.channels[1].categoryRules)
+        XCTAssertEqual(restored.station.preferences.appearance, source.preferences.appearance)
+        XCTAssertEqual(restored.station.preferences.interval, 120)
+        XCTAssertFalse(restored.station.preferences.sound)
+        XCTAssertEqual(restored.station.preferences.effectiveRules, source.preferences.effectiveRules)
+        XCTAssertEqual(try backup.merging(into: restored.station).station, restored.station)
+    }
+
+    func testConfigurationFileIncludesOnlyExportedScopesAndChecksVersion() throws {
+        let backup = ConfigurationBackup(scopes: [.appearance], station: Station(channels: [widgetChannel(7)]), schedules: nil)
+        let data = try backup.encoded()
+        let keys = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(Set(keys.keys), ["format", "version", "appearance"])
+        XCTAssertEqual(try ConfigurationBackup.read(data).scopes, [.appearance])
+        var unsupported = keys
+        unsupported["version"] = 2
+        XCTAssertThrowsError(try ConfigurationBackup.read(JSONSerialization.data(withJSONObject: unsupported)))
+        XCTAssertThrowsError(try ConfigurationBackup.read(Data("{}".utf8)))
+    }
+
+    func testImportedFollowDoesNotNotifyForTheFirstObservedBroadcast() throws {
+        let source = Station(channels: [Channel(room: room(1, 100), checked: time)])
+        let backup = ConfigurationBackup(scopes: [.followed], station: source, schedules: nil)
+        let imported = try backup.merging(into: Station()).station
+        var restored = try JSONDecoder().decode(Station.self, from: JSONEncoder().encode(imported))
+        let since = Date()
+        XCTAssertTrue(restored.merge([:], requested: [7], since: since, at: since).isEmpty)
+        XCTAssertTrue(restored.merge([7: room(1, 100)], requested: [7], since: since, at: since).isEmpty)
+        XCTAssertEqual(restored.live.count, 1)
+        XCTAssertEqual(restored.merge([7: room(1, 120)], requested: [7], since: since, at: since).count, 1)
+    }
+
     func testBaselineAndDistinctBroadcasts() {
         var channel = Channel(room: room(1, 100), checked: time)
         XCTAssertFalse(channel.update(with: room(1, 100), at: time, preferences: Preferences()))

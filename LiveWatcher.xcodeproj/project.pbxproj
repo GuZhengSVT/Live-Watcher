@@ -32,6 +32,8 @@
 		C081FEAB85DC4F5A9C58C17A /* Schedules.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA3B16A60BF4C0F94B68B5D /* Schedules.swift */; };
 		84701CEFE9F84E2EB1BCA45F /* ScheduleViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13CA47952CC8447DA5A3FAD5 /* ScheduleViews.swift */; };
 		853192F41E424227AE46B1E3 /* ScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CE4343805CD437B916E9385 /* ScheduleTests.swift */; };
+		A0BB7DC2630B4715BA85B341 /* ConfigurationBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */; };
+		521DC543AB96493EAD1065A5 /* ConfigurationBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */; };
 		65CBE10319894B4E86C4B169 /* CalendarCore in Frameworks */ = {isa = PBXBuildFile; productRef = C17F0D6EA086435A88B32E86 /* CalendarCore */; };
 		28EC7C98319B4D49830552AE /* CalendarCore in Frameworks */ = {isa = PBXBuildFile; productRef = C010174B39234B648CDC4A42 /* CalendarCore */; };
 /* End PBXBuildFile section */
@@ -82,6 +84,7 @@
 		EAA3B16A60BF4C0F94B68B5D /* Schedules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Schedules.swift; sourceTree = "<group>"; };
 		13CA47952CC8447DA5A3FAD5 /* ScheduleViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleViews.swift; sourceTree = "<group>"; };
 		6CE4343805CD437B916E9385 /* ScheduleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTests.swift; sourceTree = "<group>"; };
+		2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationBackup.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -172,6 +175,7 @@
 				11BEEEE56DB7C0040A0556CE /* Monitor.swift */,
 				D7D5DEFA23B94BDF8A1CF010 /* Artwork.swift */,
 				D878CC0C69E2BDC602F1F3D8 /* PreferencesViews.swift */,
+				2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */,
 				BA28C68F7BA782B25D03324C /* Assets.xcassets */,
 			);
 			name = App;
@@ -361,6 +365,7 @@
 				D596A62579689C632134220F /* Monitor.swift in Sources */,
 				F913FC2136D448448E0F9D6E /* Artwork.swift in Sources */,
 				835AC3BE53A3B85A80B81ECE /* PreferencesViews.swift in Sources */,
+				A0BB7DC2630B4715BA85B341 /* ConfigurationBackup.swift in Sources */,
 				FD47480DF97469A6BC1D67C0 /* Bilibili.swift in Sources */,
 				105655EFF9DBBEFE3695D86E /* Palette.swift in Sources */,
 				902A142659D943C29F7A4EEE /* Schedules.swift in Sources */,
@@ -377,6 +382,7 @@
 				680C38A0B5D49E0E26265846 /* Palette.swift in Sources */,
 				C081FEAB85DC4F5A9C58C17A /* Schedules.swift in Sources */,
 				853192F41E424227AE46B1E3 /* ScheduleTests.swift in Sources */,
+				521DC543AB96493EAD1065A5 /* ConfigurationBackup.swift in Sources */,
 				DBE512C2DC51E73616EB56CC /* Station.swift in Sources */,
 				FEF7FF2B51779A4C9C5D5900 /* StationTests.swift in Sources */,
 			);
@@ -487,14 +493,15 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
 				SDKROOT = macosx;
 			};
@@ -572,14 +579,14 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher.Widget;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -610,14 +617,14 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher.Widget;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -633,14 +640,15 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.1;
+				MARKETING_VERSION = 0.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
 				SDKROOT = macosx;
 			};

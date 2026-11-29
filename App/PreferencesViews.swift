@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import UserNotifications
 
 struct FollowSheet: View {
@@ -44,7 +45,7 @@ struct FollowSheet: View {
 }
 
 struct SettingsPanel: View {
-    private enum Tab: Hashable { case notifications, appearance }
+    private enum Tab: Hashable { case notifications, appearance, configuration }
 
     @ObservedObject var monitor: Monitor
     @Environment(\.colorScheme) private var scheme
@@ -61,7 +62,8 @@ struct SettingsPanel: View {
         VStack(spacing: 0) {
             PreferenceChoices("设置页面", selection: $tab, theme: theme, options: [
                 (.notifications, "检测与提醒", "bell"),
-                (.appearance, "外观", "paintpalette")
+                (.appearance, "外观", "paintpalette"),
+                (.configuration, "配置导入导出", "arrow.up.arrow.down")
             ]).padding(.horizontal, 20).padding(.vertical, 12)
             Divider()
             ScrollView {
@@ -69,19 +71,32 @@ struct SettingsPanel: View {
                     switch tab {
                     case .notifications: notifications
                     case .appearance: appearanceControls
+                    case .configuration: ConfigurationControls(monitor: monitor, theme: theme)
                     }
                 }.padding(20)
             }.id(tab)
         }
-        .frame(width: 560, height: tab == .notifications ? 540 : 310)
+        .frame(width: 560, height: settingsHeight)
         .background(theme.page)
         .foregroundStyle(theme.text)
         .tint(theme.accent)
         .font(.system(size: CGFloat(appearance.fontSize)))
         .onAppear { seconds = String(prefs.interval) }
+        .onChange(of: prefs.interval) { _, interval in
+            seconds = String(interval)
+            validation = nil
+        }
         .task { await monitor.loadSettings() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await monitor.checkAuthorization() }
+        }
+    }
+
+    private var settingsHeight: CGFloat {
+        switch tab {
+        case .notifications: 540
+        case .appearance: 310
+        case .configuration: 460
         }
     }
 
@@ -200,6 +215,142 @@ struct SettingsPanel: View {
         monitor.configure { $0.interval = value }
         seconds = String(prefs.interval)
         validation = nil
+    }
+}
+
+private struct ConfigurationControls: View {
+    private typealias Scope = ConfigurationBackup.Scope
+
+    let monitor: Monitor
+    let theme: AppTheme
+    @EnvironmentObject private var schedules: ScheduleStore
+    @State private var exportScopes = Set(Scope.allCases)
+    @State private var importScopes: Set<Scope> = []
+    @State private var importBackup: ConfigurationBackup?
+    @State private var importFilename = ""
+    @State private var choosingFile = false
+    @State private var savingFile = false
+    @State private var exportDocument: ConfigurationFile?
+    @State private var status: String?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let importBackup {
+                Text("从「\(importFilename)」导入").fontWeight(.semibold)
+                scopeChoices(Scope.allCases.filter(importBackup.scopes.contains), selection: $importScopes)
+                Text("关注和周表会合并到现有列表。匹配主播的提醒、匹配链接的周表设置，以及所选的全局设置和外观会以文件为准。")
+                    .font(.callout).foregroundStyle(theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("取消") { self.importBackup = nil; error = nil }
+                        .buttonStyle(PreferenceButtonStyle(theme: theme)).preferenceFocus(theme)
+                    Spacer()
+                    Button("导入所选项目") { restore(importBackup) }
+                        .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true)).preferenceFocus(theme)
+                        .disabled(importScopes.isEmpty)
+                }
+            } else {
+                Text("选择要导出的项目").fontWeight(.semibold)
+                scopeChoices(Scope.allCases, selection: $exportScopes)
+                HStack {
+                    Button("选取配置文件…") { status = nil; error = nil; choosingFile = true }
+                        .buttonStyle(PreferenceButtonStyle(theme: theme)).preferenceFocus(theme)
+                    Spacer()
+                    Button("导出所选项目…") { export() }
+                        .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true)).preferenceFocus(theme)
+                        .disabled(exportScopes.isEmpty)
+                }
+            }
+            if let error { Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled) }
+            if let status { Text(status).font(.callout).foregroundStyle(theme.secondary) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json], onCompletion: read)
+        .fileExporter(isPresented: $savingFile, document: exportDocument, contentType: .json,
+                      defaultFilename: "Live-Watcher-配置") { result in
+            switch result {
+            case .success: status = "已导出配置。"
+            case let .failure(failure): error = failure.localizedDescription
+            }
+        }
+    }
+
+    private func scopeChoices(_ scopes: [Scope], selection: Binding<Set<Scope>>) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(scopes, id: \.self) { scope in
+                Toggle(scope.title, isOn: Binding(
+                    get: { selection.wrappedValue.contains(scope) },
+                    set: { enabled in
+                        if enabled { selection.wrappedValue.insert(scope) }
+                        else { selection.wrappedValue.remove(scope) }
+                    }
+                )).toggleStyle(PreferenceCheckboxStyle(theme: theme))
+            }
+        }
+    }
+
+    private func export() {
+        status = nil
+        error = nil
+        do {
+            let station = exportScopes == [.schedules] ? Station() : try monitor.configurationState()
+            let entries = exportScopes.contains(.schedules) ? try schedules.configurationSchedules() : nil
+            let backup = ConfigurationBackup(scopes: exportScopes, station: station, schedules: entries)
+            exportDocument = ConfigurationFile(data: try backup.encoded())
+            savingFile = true
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func read(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            let backup = try ConfigurationBackup.read(Data(contentsOf: url))
+            importFilename = url.lastPathComponent
+            importScopes = backup.scopes
+            importBackup = backup
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func restore(_ backup: ConfigurationBackup) {
+        error = nil
+        var stationSaved = false
+        do {
+            let selected = backup.selecting(importScopes)
+            let station = selected.hasStationData ? try selected.merging(into: monitor.configurationState()) : nil
+            let scheduleUpdate = try selected.schedules.map(schedules.prepareConfigurationImport)
+            if let station {
+                try monitor.importConfiguration(station.station)
+                stationSaved = true
+            }
+            if let scheduleUpdate { try schedules.importConfiguration(scheduleUpdate) }
+            importBackup = nil
+            if let count = station?.skippedReminders, count > 0 {
+                status = "导入完成。已跳过 \(count) 条未关注主播的单独提醒。"
+            } else {
+                status = "已导入所选项目。"
+            }
+        } catch {
+            self.error = stationSaved ? "已导入其他所选项目。周表保存失败，可重试。\n\(error.localizedDescription)" : error.localizedDescription
+        }
+    }
+}
+
+private struct ConfigurationFile: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    let data: Data
+
+    init(data: Data) { self.data = data }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        self.data = data
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }
 

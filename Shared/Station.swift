@@ -53,10 +53,11 @@ struct Channel: Codable, Equatable, Identifiable {
     var checked: Date
     var unavailable = false
     var categoryRules: CategoryRules? = nil
+    var awaitingFirstCheck: Bool? = nil
     var id: Int64 { room.uid }
 
     mutating func update(with latest: Room, at date: Date, preferences: Preferences) -> Bool {
-        let newSession = latest.isLive && (!room.isLive ||
+        let newSession = awaitingFirstCheck != true && latest.isLive && (!room.isLive ||
             (latest.started > 0 && room.started > 0 && latest.started != room.started))
         var merged = latest
         func nonblank(_ value: String?) -> Bool {
@@ -73,6 +74,7 @@ struct Channel: Codable, Equatable, Identifiable {
         room = merged
         checked = date
         unavailable = false
+        awaitingFirstCheck = nil
         return newSession && alerts &&
             preferences.allows(latest.categoryID, latest.subcategoryID, overriding: categoryRules)
     }

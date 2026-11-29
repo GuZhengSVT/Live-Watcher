@@ -100,6 +100,23 @@ final class Monitor: ObservableObject {
         if commit(next), enabling { Task { await requestAuthorizationIfNeeded() } }
     }
 
+    func configurationState() throws -> Station {
+        start()
+        guard readable else { throw WatchError.message(issue ?? "无法读取当前配置。") }
+        return station
+    }
+
+    func importConfiguration(_ next: Station) throws {
+        guard next != station else { return }
+        let addedChannels = next.channels.count > station.channels.count
+        let requestAuthorization = next.preferences.alerts && (addedChannels || !station.preferences.alerts)
+        guard commit(next, reloadWidget: addedChannels) else {
+            throw WatchError.message(issue ?? "无法保存导入的配置。")
+        }
+        if requestAuthorization { Task { await requestAuthorizationIfNeeded() } }
+        if addedChannels { Task { await refresh() } }
+    }
+
     func refresh() async {
         guard !refreshing, !station.channels.isEmpty else { return }
         refreshing = true

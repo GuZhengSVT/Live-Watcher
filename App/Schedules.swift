@@ -168,6 +168,55 @@ final class ScheduleStore: ObservableObject {
         subscriptions = next
     }
 
+    func configurationSchedules() throws -> [ConfigurationBackup.Schedule] {
+        start()
+        if let storageError { throw WatchError.message(storageError) }
+        return subscriptions.map { feed in
+            ConfigurationBackup.Schedule(url: feed.record.url, channelID: feed.record.channelID,
+                                         updated: feed.record.updated, text: feed.record.text,
+                                         showsOnTimeline: showsOnTimeline(feed))
+        }
+    }
+
+    struct ConfigurationImport {
+        fileprivate var subscriptions: [ScheduleSubscription]
+        fileprivate var hiddenSources: Set<String>
+    }
+
+    func prepareConfigurationImport(_ schedules: [ConfigurationBackup.Schedule]) throws -> ConfigurationImport {
+        start()
+        if let storageError { throw WatchError.message(storageError) }
+        var next = ConfigurationImport(subscriptions: subscriptions, hiddenSources: hiddenTimelineSources)
+        var urls: Set<URL> = []
+        for schedule in schedules {
+            let url = try ScheduleDocument.url(from: schedule.url.absoluteString)
+            guard urls.insert(url).inserted, schedule.channelID.map({ $0 > 0 }) != false else {
+                throw WatchError.message("配置文件包含重复的周表链接或无效的主播关联。")
+            }
+            let document = try ScheduleDocument(schedule.text)
+            let index = next.subscriptions.firstIndex { $0.record.url == url }
+            let existing = index.map { next.subscriptions[$0] }
+            let cached = existing.flatMap { $0.record.updated >= schedule.updated ? $0 : nil }
+            let record = ScheduleSubscription.Record(id: existing?.id ?? UUID(), url: url,
+                                                     channelID: schedule.channelID, updated: cached?.record.updated ?? schedule.updated,
+                                                     text: cached?.record.text ?? document.text)
+            let subscription = ScheduleSubscription(record: record, document: cached?.document ?? document)
+            if let index { next.subscriptions[index] = subscription }
+            else { next.subscriptions.append(subscription) }
+            if schedule.showsOnTimeline { next.hiddenSources.remove(subscription.timelineSourceID) }
+            else { next.hiddenSources.insert(subscription.timelineSourceID) }
+        }
+        return next
+    }
+
+    func importConfiguration(_ next: ConfigurationImport) throws {
+        try commit(next.subscriptions)
+        if hiddenTimelineSources != next.hiddenSources {
+            hiddenTimelineSources = next.hiddenSources
+            defaults.set(hiddenTimelineSources.sorted(), forKey: Self.hiddenSourcesKey)
+        }
+    }
+
     func save(input: String, channelID: Int64?, editing id: UUID?) async throws {
         let url = try ScheduleDocument.url(from: input)
         func validate() throws {
