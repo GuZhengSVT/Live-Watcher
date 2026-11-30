@@ -1,0 +1,16 @@
+<resources>
+    <style name="Theme.LiveWatcher" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#EEF5F1</item>
+        <item name="android:windowSplashScreenBackground">#EEF5F1</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_app</item>
+    </style>
+    <color name="widget_ink">#161616</color>
+    <color name="widget_muted">#616161</color>
+    <color name="widget_signal">#366941</color>
+    <color name="widget_top">#FFFFFF</color>
+    <color name="widget_base">#F7F7F7</color>
+    <color name="widget_rim">#D8D8D8</color>
+    <color name="widget_divider">#2E161616</color>
+</resources>

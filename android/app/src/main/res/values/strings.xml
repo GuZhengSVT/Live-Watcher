@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Live Watcher</string>
+    <string name="widget_compact">Live Watcher · 2×2</string>
+    <string name="widget_wide">Live Watcher · 4×2</string>
+    <string name="widget_large">Live Watcher · 4×4</string>
+    <string name="widget_description">查看开播的 UP 主，点击直达哔哩哔哩直播间</string>
+    <string name="widget_page">%1$d/%2$d</string>
+    <string name="widget_live_count">%1$d 场直播</string>
+    <string name="widget_no_live">暂无正在直播的 UP 主</string>
+    <string name="widget_no_channels">还没有关注的 UP 主</string>
+    <string name="widget_open_app">点按打开 Live Watcher</string>
+    <string name="widget_example">正在直播</string>
+    <string name="widget_prev">上一页</string>
+    <string name="widget_next">下一页</string>
+    <string name="bilibili_missing">无法打开直播间，请安装或更新哔哩哔哩客户端。</string>
+    <string name="alert_sound">开播提醒</string>
+    <string name="alert_silent">开播提醒（静音）</string>
+</resources>

@@ -9,6 +9,14 @@ Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托
 核心逻辑（主播模型、B 站公开接口、ICS 周表、配置读写、通知规则）位于
 `crates/livewatcher-core`，GUI 与托盘位于 `crates/live-watcher`。
 
+## 安装
+
+下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.3/live-watcher-0.1.3-1-x86_64.pkg.tar.zst)，执行：
+
+```sh
+sudo pacman -U live-watcher-0.1.3-1-x86_64.pkg.tar.zst
+```
+
 ## 已实现功能
 
 - **关注与检测**：输入 UID、个人空间链接或直播间链接；定时检测（15–3600 秒）
@@ -17,7 +25,7 @@ Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托
   首次添加已开播的主播不会补发提醒。
 - **周表与时间线**：导入 HTTPS / webcal ICS 订阅，关联主播或作为独立订阅；
   按本机时区汇总，支持切换周、显示/隐藏来源、管理订阅、失败时保留上次缓存。
-- **配置备份**：与 macOS 0.1.2 互通的 JSON 配置文件，支持选择要导入或导出的项目。
+- **配置备份**：与 macOS 和 Android 互通的 JSON 配置文件，支持选择要导入或导出的项目。
 - **外观**：跟随系统 / 日间 / 黑暗，五套配色（奶绿、纯白、纯黑、Claude、冬季），
   字号 12–22 pt，选择纯白/纯黑会同步切换模式。
 - **托盘**：StatusNotifierItem 菜单（打开窗口、正在直播的主播、立即检测、设置、退出）。
@@ -36,7 +44,7 @@ Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托
 | 周表 / 时间线 | HTTPS、webcal、按周汇总 | 相同，ICS 解析在 core |
 | 外观 | 3 模式、5 配色、12–22 pt | 相同 |
 | 桌面小组件 | WidgetKit 小/中/大 | 浮动窗口（小/中/大），X11 下可置顶 |
-| 配置导入与导出 | 0.1.2 JSON 格式 | 同一格式，可双向迁移 |
+| 配置导入与导出 | Live Watcher JSON 配置格式 | 同一格式，可双向迁移 |
 | 菜单栏 | NSStatusItem | StatusNotifierItem 托盘 |
 | 登录 | 无 | 无 |
 
@@ -109,7 +117,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 
 ## 与 macOS 交换配置
 
-打开「设置 → 导入与导出」，填入配置文件路径。导出时选择项目，并指定一个新文件名。导入时先读取文件，再勾选要应用的项目。macOS 0.1.2 导出的 JSON 可在此直接导入，Arch 导出的 JSON 也可在该版本的 macOS 设置中导入。
+打开「设置 → 导入与导出」，填入配置文件路径。导出时选择项目，并指定一个新文件名。导入时先读取文件，再勾选要应用的项目。macOS 和 Android 导出的 JSON 可在此直接导入，Arch 导出的 JSON 也可在另外两个平台的设置中导入。
 
 关注以 UID 合并，已关注的主播保留当前观测状态。导入的周表以链接合并并保留较新的缓存。新导入主播的首次成功检测只记录状态，后续开播按提醒规则通知。
 
