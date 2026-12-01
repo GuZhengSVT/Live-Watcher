@@ -69,7 +69,7 @@ internal abstract class LiveWidget(private val pageSize: Int) : AppWidgetProvide
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
         when (intent.action) {
-            Redraw -> onUpdate(context, manager, ids)
+            Redraw -> update(context, manager, ids)
             Page -> {
                 val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
                 if (id in ids) update(context, manager, intArrayOf(id), intent.getIntExtra("delta", 0))
@@ -78,8 +78,11 @@ internal abstract class LiveWidget(private val pageSize: Int) : AppWidgetProvide
         }
     }
 
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isEmpty()) return
+        context.sendBroadcast(Intent(context, WidgetRefreshReceiver::class.java))
         update(context, manager, ids)
+    }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         update(context, manager, intArrayOf(id))

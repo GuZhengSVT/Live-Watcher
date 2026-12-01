@@ -1,7 +1,7 @@
 import AppKit
 import Combine
+import ServiceManagement
 import UserNotifications
-import WidgetKit
 
 @MainActor
 final class Monitor: ObservableObject {
@@ -9,8 +9,11 @@ final class Monitor: ObservableObject {
     @Published private(set) var refreshing = false
     @Published private(set) var areas = LiveArea.defaults
     @Published private(set) var authorization = UNAuthorizationStatus.notDetermined
+    @Published private(set) var backgroundStatus = SMAppService.Status.notRegistered
+    @Published private(set) var backgroundError: String?
     @Published var issue: String?
     private let api = Bilibili()
+    private let backgroundService = SMAppService.agent(plistName: "cn.guzhengsvt.LiveWatcher.Background.plist")
     private var timer: Timer?
     private var started = false
     private var readable = false
@@ -21,6 +24,7 @@ final class Monitor: ObservableObject {
         do { station = try StationStore.load(); readable = true }
         catch { issue = error.localizedDescription }
         applyAppearance()
+        checkBackgroundStatus()
         schedule()
         Task { await refresh(); await checkAuthorization() }
     }
@@ -44,126 +48,135 @@ final class Monitor: ObservableObject {
         self.timer = timer
     }
 
-    @discardableResult
-    private func commit(_ next: Station, reloadWidget: Bool = false) -> Bool {
-        guard readable else { issue = "无法读取现有关注列表，请重新打开应用。"; return false }
-        do {
-            try StationStore.save(next)
-            let reschedule = next.preferences.interval != station.preferences.interval || next.channels.isEmpty != station.channels.isEmpty
-            let appearanceChanged = next.preferences.appearance.mode != station.preferences.appearance.mode
-            station = next
-            if appearanceChanged { applyAppearance() }
-            if reschedule { schedule() }
-            if reloadWidget { WidgetCenter.shared.reloadTimelines(ofKind: "LiveWatcherStation") }
-            return true
-        } catch { issue = error.localizedDescription; return false }
+    private func apply(_ next: Station) {
+        guard station != next else { return }
+        let reschedule = next.preferences.interval != station.preferences.interval || next.channels.isEmpty != station.channels.isEmpty
+        let appearanceChanged = next.preferences.appearance.mode != station.preferences.appearance.mode
+        station = next
+        if appearanceChanged { applyAppearance() }
+        if reschedule { schedule() }
+    }
+
+    private func commit<Value>(_ change: (inout Station) throws -> Value) throws
+        -> (before: Station, after: Station, value: Value) {
+        guard readable else { throw WatchError.message("无法读取现有关注列表，请重新打开应用。") }
+        let result = try StationStore.update(change)
+        apply(result.after)
+        return result
+    }
+
+    private func edit(_ change: (inout Station) -> Void) {
+        do { _ = try commit(change) }
+        catch { issue = error.localizedDescription }
     }
 
     func follow(_ input: String) async throws {
         let room = try await api.resolve(FollowTarget(input))
-        guard !station.channels.contains(where: { $0.id == room.id }) else {
-            throw WatchError.message("已关注「\(room.displayName)」。")
+        let (_, next, _) = try commit { state in
+            guard !state.channels.contains(where: { $0.id == room.id }) else {
+                throw WatchError.message("已关注「\(room.displayName)」。")
+            }
+            let now = Date()
+            state.channels.append(Channel(room: room, checked: now))
+            state.lastCheck = now
         }
-        var next = station
-        next.channels.append(Channel(room: room, checked: Date()))
-        next.lastCheck = Date()
-        guard commit(next, reloadWidget: true) else { throw WatchError.message(issue ?? "保存失败。") }
+        StationRefresh.reloadWidget()
         if next.preferences.alerts { Task { await requestAuthorizationIfNeeded() } }
     }
 
     func remove(_ uid: Int64) {
-        var next = station
-        next.channels.removeAll { $0.id == uid }
-        commit(next, reloadWidget: true)
+        do {
+            let (before, after, _) = try commit { $0.channels.removeAll { $0.id == uid } }
+            if before != after { StationRefresh.reloadWidget() }
+        } catch { issue = error.localizedDescription }
     }
 
     func toggleAlerts(for uid: Int64) {
-        guard let index = station.channels.firstIndex(where: { $0.id == uid }) else { return }
-        var next = station
-        next.channels[index].alerts.toggle()
-        commit(next)
+        edit { state in
+            guard let index = state.channels.firstIndex(where: { $0.id == uid }) else { return }
+            state.channels[index].alerts.toggle()
+        }
     }
 
     func setCategoryRules(_ rules: CategoryRules?, for uid: Int64) {
-        guard let index = station.channels.firstIndex(where: { $0.id == uid }),
-              station.channels[index].categoryRules != rules else { return }
-        var next = station
-        next.channels[index].categoryRules = rules
-        commit(next)
+        edit { state in
+            guard let index = state.channels.firstIndex(where: { $0.id == uid }) else { return }
+            state.channels[index].categoryRules = rules
+        }
     }
 
     func configure(_ change: (inout Preferences) -> Void) {
-        var next = station
-        change(&next.preferences)
-        guard next.preferences != station.preferences else { return }
-        let enabling = !station.preferences.alerts && next.preferences.alerts
-        if commit(next), enabling { Task { await requestAuthorizationIfNeeded() } }
+        do {
+            let (before, after, _) = try commit { change(&$0.preferences) }
+            if !before.preferences.alerts && after.preferences.alerts {
+                Task { await requestAuthorizationIfNeeded() }
+            }
+        } catch { issue = error.localizedDescription }
     }
 
     func configurationState() throws -> Station {
         start()
         guard readable else { throw WatchError.message(issue ?? "无法读取当前配置。") }
-        return station
+        return try StationStore.load()
     }
 
-    func importConfiguration(_ next: Station) throws {
-        guard next != station else { return }
-        let addedChannels = next.channels.count > station.channels.count
-        let requestAuthorization = next.preferences.alerts && (addedChannels || !station.preferences.alerts)
-        guard commit(next, reloadWidget: addedChannels) else {
-            throw WatchError.message(issue ?? "无法保存导入的配置。")
+    func importConfiguration(_ backup: ConfigurationBackup) throws -> Int {
+        start()
+        let (before, after, skippedReminders) = try commit { state in
+            let result = try backup.merging(into: state)
+            state = result.station
+            return result.skippedReminders
         }
+        let addedChannels = after.channels.count > before.channels.count
+        let requestAuthorization = after.preferences.alerts && (addedChannels || !before.preferences.alerts)
         if requestAuthorization { Task { await requestAuthorizationIfNeeded() } }
-        if addedChannels { Task { await refresh() } }
+        if addedChannels {
+            StationRefresh.reloadWidget()
+            Task { await refresh() }
+        }
+        return skippedReminders
     }
 
     func refresh() async {
         guard !refreshing, !station.channels.isEmpty else { return }
         refreshing = true
         defer { refreshing = false }
-        let uids = station.channels.map(\.id)
-        let since = Date()
-        var failures: [String] = []
-        var changed = false
-        for start in stride(from: 0, to: uids.count, by: 40) {
-            let batch = Array(uids[start..<min(start + 40, uids.count)])
-            let rooms: [Int64: Room]
-            do {
-                let latest = try await api.rooms(batch)
-                let previous = Dictionary(station.channels.lazy
-                    .filter { latest[$0.id] != nil && $0.checked <= since }
-                    .map { ($0.id, $0.room) }, uniquingKeysWith: { first, _ in first })
-                rooms = await api.enrich(latest, previous: previous)
-            } catch { rooms = [:]; failures.append(error.localizedDescription) }
-            var next = station
-            let events = next.merge(rooms, requested: Set(batch), since: since, at: Date())
-            let displayChanged = zip(station.channels, next.channels).contains {
-                widgetContent($0.room) != widgetContent($1.room) || $0.unavailable != $1.unavailable
-            }
-            guard commit(next) else { break }
-            changed = changed || displayChanged
-            for room in events {
-                do { try await LiveNotifications.post(room, sound: next.preferences.sound) }
-                catch { failures.append("通知发送失败 · " + error.localizedDescription) }
-            }
+        do {
+            let failure = try await StationRefresh.check(onUpdate: apply)
+            issue = failure ?? (station.channels.contains(where: \.unavailable)
+                ? "部分直播间暂未返回状态，将在下次检测时重试。" : nil)
+        } catch {
+            issue = error.localizedDescription
         }
-        if changed { WidgetCenter.shared.reloadTimelines(ofKind: "LiveWatcherStation") }
-        if let failure = failures.first { issue = failure }
-        else if readable && station.channels.contains(where: \.unavailable) { issue = "部分直播间暂未返回状态，将在下次检测时重试。" }
-        else if readable { issue = nil }
     }
 
-    // Ignore artwork and profiles, but keep the live count so count-only changes update the widget.
-    private func widgetContent(_ room: Room) -> Room {
-        var visible = room
-        visible.signature = nil
-        visible.keyframe = nil
-        visible.cover = nil
-        visible.subcategoryID = nil
-        return visible
+    func checkBackgroundStatus() {
+        let status = backgroundService.status
+        if status != backgroundStatus { backgroundError = nil }
+        backgroundStatus = status
+    }
+
+    func setBackgroundDetection(_ enabled: Bool) {
+        backgroundError = nil
+        do {
+            if enabled { try backgroundService.register() }
+            else { try backgroundService.unregister() }
+        } catch {
+            checkBackgroundStatus()
+            if !enabled || backgroundStatus != .requiresApproval {
+                backgroundError = error.localizedDescription
+            }
+        }
+        checkBackgroundStatus()
+        if enabled && station.preferences.alerts { Task { await requestAuthorizationIfNeeded() } }
+    }
+
+    func openBackgroundSettings() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     func loadSettings() async {
+        checkBackgroundStatus()
         await checkAuthorization()
         if let current = try? await api.areas(), !current.isEmpty { areas = current }
     }
@@ -179,20 +192,6 @@ final class Monitor: ObservableObject {
             catch { issue = error.localizedDescription }
             await checkAuthorization()
         }
-    }
-}
-
-enum LiveNotifications {
-    static func post(_ room: Room, sound: Bool) async throws {
-        let content = UNMutableNotificationContent()
-        content.title = room.displayName + " 开播了"
-        content.body = room.displayTitle
-        content.subtitle = [room.category, room.subcategory].filter { !$0.isEmpty }.joined(separator: " / ")
-        content.sound = sound ? .default : nil
-        content.userInfo = ["room": room.roomID]
-        let session = room.started > 0 ? String(room.started) : UUID().uuidString
-        let request = UNNotificationRequest(identifier: "live.\(room.uid).\(session)", content: content, trigger: nil)
-        try await UNUserNotificationCenter.current().add(request)
     }
 }
 

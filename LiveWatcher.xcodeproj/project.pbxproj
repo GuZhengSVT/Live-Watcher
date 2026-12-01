@@ -36,6 +36,13 @@
 		521DC543AB96493EAD1065A5 /* ConfigurationBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */; };
 		65CBE10319894B4E86C4B169 /* CalendarCore in Frameworks */ = {isa = PBXBuildFile; productRef = C17F0D6EA086435A88B32E86 /* CalendarCore */; };
 		28EC7C98319B4D49830552AE /* CalendarCore in Frameworks */ = {isa = PBXBuildFile; productRef = C010174B39234B648CDC4A42 /* CalendarCore */; };
+		BA6C2A310000000000000001 /* StationRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6C2A310000000000000011 /* StationRefresh.swift */; };
+		BA6C2A310000000000000002 /* StationRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6C2A310000000000000011 /* StationRefresh.swift */; };
+		BA6C2A310000000000000003 /* BackgroundMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA6C2A310000000000000012 /* BackgroundMonitor.swift */; };
+		BA6C2A310000000000000004 /* Station.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484564689AA4BEF9A5DA0D06 /* Station.swift */; };
+		BA6C2A310000000000000005 /* Bilibili.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1071B796EE13425CC906F3A /* Bilibili.swift */; };
+		BA6C2A310000000000000006 /* LiveWatcherBackground in Embed Background Executable */ = {isa = PBXBuildFile; fileRef = BA6C2A310000000000000013 /* LiveWatcherBackground */; };
+		BA6C2A310000000000000007 /* cn.guzhengsvt.LiveWatcher.Background.plist in Embed Launch Agent */ = {isa = PBXBuildFile; fileRef = BA6C2A310000000000000015 /* cn.guzhengsvt.LiveWatcher.Background.plist */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,6 +52,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 40D9AC2956AC40F4CE1D7A98;
 			remoteInfo = LiveWatcherWidget;
+		};
+		BA6C2A310000000000000021 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C3EB943D28A0DB4ED5C83071 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BA6C2A310000000000000031;
+			remoteInfo = LiveWatcherBackground;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -58,6 +72,28 @@
 				F89867ACE30861362C6B3F73 /* LiveWatcherWidget.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA6C2A310000000000000022 /* Embed Background Executable */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				BA6C2A310000000000000006 /* LiveWatcherBackground in Embed Background Executable */,
+			);
+			name = "Embed Background Executable";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA6C2A310000000000000023 /* Embed Launch Agent */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Library/LaunchAgents;
+			dstSubfolderSpec = 1;
+			files = (
+				BA6C2A310000000000000007 /* cn.guzhengsvt.LiveWatcher.Background.plist in Embed Launch Agent */,
+			);
+			name = "Embed Launch Agent";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -85,6 +121,11 @@
 		13CA47952CC8447DA5A3FAD5 /* ScheduleViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleViews.swift; sourceTree = "<group>"; };
 		6CE4343805CD437B916E9385 /* ScheduleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTests.swift; sourceTree = "<group>"; };
 		2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationBackup.swift; sourceTree = "<group>"; };
+		BA6C2A310000000000000011 /* StationRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationRefresh.swift; sourceTree = "<group>"; };
+		BA6C2A310000000000000012 /* BackgroundMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundMonitor.swift; sourceTree = "<group>"; };
+		BA6C2A310000000000000013 /* LiveWatcherBackground */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = LiveWatcherBackground; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA6C2A310000000000000014 /* Background-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Background-Info.plist"; sourceTree = "<group>"; };
+		BA6C2A310000000000000015 /* cn.guzhengsvt.LiveWatcher.Background.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = cn.guzhengsvt.LiveWatcher.Background.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -133,6 +174,7 @@
 				D1071B796EE13425CC906F3A /* Bilibili.swift */,
 				AC58ED3B864461FB845290F4 /* Palette.swift */,
 				484564689AA4BEF9A5DA0D06 /* Station.swift */,
+				BA6C2A310000000000000011 /* StationRefresh.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -161,6 +203,7 @@
 				D84FF7CD7C37E1407681FCF8 /* Live Watcher.app */,
 				77822296A74A08C470A9B539 /* LiveWatcherWidget.appex */,
 				CEFF0E3301E4BD680581C67F /* LiveWatcherTests.xctest */,
+				BA6C2A310000000000000013 /* LiveWatcherBackground */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -196,6 +239,7 @@
 				4F276382E832CDB819F99564 /* Products */,
 				583683B23AA2AEC573144997 /* Frameworks */,
 				562C4AB1C30002336EF24025 /* App */,
+				BA6C2A310000000000000024 /* Background */,
 				0A932DF0702473566615C58F /* Shared */,
 				15DD41367ADEF641DD234154 /* Widget */,
 				0863DAD85602A1B890CB5E70 /* Tests */,
@@ -207,11 +251,21 @@
 			isa = PBXGroup;
 			children = (
 				8A71348DC04D0B591C09A2F8 /* App-Info.plist */,
+				BA6C2A310000000000000014 /* Background-Info.plist */,
+				BA6C2A310000000000000015 /* cn.guzhengsvt.LiveWatcher.Background.plist */,
 				9FA17D473A221E152015BCF5 /* Watcher.entitlements */,
 				54E83E93ADE4C0A19D0FB798 /* Widget-Info.plist */,
 			);
 			name = Config;
 			path = Config;
+			sourceTree = "<group>";
+		};
+		BA6C2A310000000000000024 /* Background */ = {
+			isa = PBXGroup;
+			children = (
+				BA6C2A310000000000000012 /* BackgroundMonitor.swift */,
+			);
+			path = Background;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -242,11 +296,14 @@
 				39A6D4BB82014DB3C84ADAFF /* Frameworks */,
 				998851F45A28E7108E3E6822 /* Resources */,
 				2EA252EE7576A7C59BFDB59E /* Embed App Extensions */,
+				BA6C2A310000000000000022 /* Embed Background Executable */,
+				BA6C2A310000000000000023 /* Embed Launch Agent */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				93EA14D47B06558747CF26AF /* PBXTargetDependency */,
+				BA6C2A310000000000000025 /* PBXTargetDependency */,
 			);
 			name = "Live Watcher";
 			packageProductDependencies = (
@@ -275,6 +332,19 @@
 			productName = LiveWatcherTests;
 			productReference = CEFF0E3301E4BD680581C67F /* LiveWatcherTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BA6C2A310000000000000031 /* LiveWatcherBackground */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA6C2A310000000000000034 /* Build configuration list for PBXNativeTarget "LiveWatcherBackground" */;
+			buildPhases = (
+				BA6C2A310000000000000026 /* Sources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = LiveWatcherBackground;
+			productName = LiveWatcherBackground;
+			productReference = BA6C2A310000000000000013 /* LiveWatcherBackground */;
+			productType = "com.apple.product-type.tool";
 		};
 /* End PBXNativeTarget section */
 
@@ -315,6 +385,7 @@
 				8A292644318075157CE5D9FE /* Live Watcher */,
 				40D9AC2956AC40F4CE1D7A98 /* LiveWatcherWidget */,
 				CC60CB6B70837403498F138C /* LiveWatcherTests */,
+				BA6C2A310000000000000031 /* LiveWatcherBackground */,
 			);
 		};
 /* End PBXProject section */
@@ -371,6 +442,7 @@
 				902A142659D943C29F7A4EEE /* Schedules.swift in Sources */,
 				84701CEFE9F84E2EB1BCA45F /* ScheduleViews.swift in Sources */,
 				DD464285E15915E8A5AD8B74 /* Station.swift in Sources */,
+				BA6C2A310000000000000001 /* StationRefresh.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -388,6 +460,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BA6C2A310000000000000026 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA6C2A310000000000000003 /* BackgroundMonitor.swift in Sources */,
+				BA6C2A310000000000000004 /* Station.swift in Sources */,
+				BA6C2A310000000000000005 /* Bilibili.swift in Sources */,
+				BA6C2A310000000000000002 /* StationRefresh.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -396,6 +479,11 @@
 			name = LiveWatcherWidget;
 			target = 40D9AC2956AC40F4CE1D7A98 /* LiveWatcherWidget */;
 			targetProxy = 8E6267413B9EBA616FBD6B47 /* PBXContainerItemProxy */;
+		};
+		BA6C2A310000000000000025 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BA6C2A310000000000000031 /* LiveWatcherBackground */;
+			targetProxy = BA6C2A310000000000000021 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -409,6 +497,36 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
+		BA6C2A310000000000000032 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Config/Background-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		BA6C2A310000000000000033 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "Config/Background-Info.plist";
+				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		01D91171DE9875CAC9F0A1C1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -493,7 +611,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -501,7 +619,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.3;
+				MARKETING_VERSION = 0.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
 				SDKROOT = macosx;
 			};
@@ -579,14 +697,14 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.3;
+				MARKETING_VERSION = 0.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher.Widget;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -617,14 +735,14 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Watcher.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/Widget-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.3;
+				MARKETING_VERSION = 0.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher.Widget;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -640,7 +758,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
@@ -648,7 +766,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.1.3;
+				MARKETING_VERSION = 0.1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.guzhengsvt.LiveWatcher;
 				SDKROOT = macosx;
 			};
@@ -657,6 +775,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		BA6C2A310000000000000034 /* Build configuration list for PBXNativeTarget "LiveWatcherBackground" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA6C2A310000000000000032 /* Debug */,
+				BA6C2A310000000000000033 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		06B9AAB2624A494787FE6248 /* Build configuration list for PBXNativeTarget "LiveWatcherWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -88,13 +88,14 @@ struct SettingsPanel: View {
         }
         .task { await monitor.loadSettings() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            monitor.checkBackgroundStatus()
             Task { await monitor.checkAuthorization() }
         }
     }
 
     private var settingsHeight: CGFloat {
         switch tab {
-        case .notifications: 540
+        case .notifications: 600
         case .appearance: 310
         case .configuration: 460
         }
@@ -103,9 +104,10 @@ struct SettingsPanel: View {
     private var notifications: some View {
         VStack(alignment: .leading, spacing: 15) {
             PreferenceFormRow("检测间隔") { intervalControls }
-            Text(validation ?? "可设为 15–3600 秒。关闭主窗口后，应用仍会在菜单栏检测。")
+            Text(validation ?? "可设为 15–3600 秒。")
                 .font(.callout).foregroundStyle(validation == nil ? theme.secondary : .red)
                 .fixedSize(horizontal: false, vertical: true)
+            backgroundDetection
             Divider()
             Toggle(isOn: bind(\.alerts)) { Text("开播通知").fixedSize(horizontal: false, vertical: true) }
                 .toggleStyle(.switch)
@@ -144,6 +146,28 @@ struct SettingsPanel: View {
                 CategoryRulesEditor(areas: availableAreas(for: monitor), rules: bind(\.effectiveRules))
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var backgroundDetection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("退出后继续检测", isOn: Binding(
+                get: { monitor.backgroundStatus == .enabled || monitor.backgroundStatus == .requiresApproval },
+                set: { monitor.setBackgroundDetection($0) }
+            ))
+            .toggleStyle(.switch)
+            .preferenceFocus(theme)
+            if monitor.backgroundStatus == .requiresApproval {
+                Button("在系统设置中允许后台运行 ↗", action: monitor.openBackgroundSettings)
+                    .buttonStyle(PreferenceButtonStyle(theme: theme))
+                    .preferenceFocus(theme)
+            }
+            if let error = monitor.backgroundError {
+                Text(error).font(.callout).foregroundStyle(.red)
+            }
+            Text("退出 Live Watcher 后继续检测直播、发送已启用的开播提醒，并请求刷新小组件。")
+                .font(.callout).foregroundStyle(theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var intervalControls: some View {
@@ -319,16 +343,16 @@ private struct ConfigurationControls: View {
         var stationSaved = false
         do {
             let selected = backup.selecting(importScopes)
-            let station = selected.hasStationData ? try selected.merging(into: monitor.configurationState()) : nil
             let scheduleUpdate = try selected.schedules.map(schedules.prepareConfigurationImport)
-            if let station {
-                try monitor.importConfiguration(station.station)
+            var skippedReminders = 0
+            if selected.hasStationData {
+                skippedReminders = try monitor.importConfiguration(selected)
                 stationSaved = true
             }
             if let scheduleUpdate { try schedules.importConfiguration(scheduleUpdate) }
             importBackup = nil
-            if let count = station?.skippedReminders, count > 0 {
-                status = "导入完成。已跳过 \(count) 条未关注主播的单独提醒。"
+            if skippedReminders > 0 {
+                status = "导入完成。已跳过 \(skippedReminders) 条未关注主播的单独提醒。"
             } else {
                 status = "已导入所选项目。"
             }

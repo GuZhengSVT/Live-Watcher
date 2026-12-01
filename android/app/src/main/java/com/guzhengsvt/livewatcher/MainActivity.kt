@@ -192,7 +192,9 @@ private fun StationScreen(station: Station, dark: Boolean) {
         withContext(Dispatchers.IO) { LiveWidget.publishPreviews(context) }
     }
     LaunchedEffect(loaded, timelineRead, station.channels.isNotEmpty(), station.preferences.interval, timeline.feeds.isNotEmpty()) {
-        if (loaded && timelineRead) WatchWorker.schedule(context, station, timeline.feeds.isNotEmpty())
+        if (loaded && (station.channels.isNotEmpty() || timelineRead)) {
+            WatchWorker.schedule(context, station, timeline.feeds.isNotEmpty().takeIf { timelineRead })
+        }
     }
     LaunchedEffect(lifecycle, station.channels.isNotEmpty(), station.preferences.interval) {
         if (station.channels.isEmpty()) return@LaunchedEffect

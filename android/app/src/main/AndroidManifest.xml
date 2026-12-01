@@ -21,6 +21,8 @@
             android:exported="false"
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <receiver android:name=".WidgetRefreshReceiver" android:exported="false" />
+
         <receiver android:name=".CompactWidget" android:label="@string/widget_compact"
             android:exported="false" android:process=":widgetProvider">
             <intent-filter>

@@ -112,7 +112,7 @@ struct StationProvider: TimelineProvider {
             $0.unavailable || now.timeIntervalSince($0.checked) > Double(station.preferences.interval) + 5
         }.map(\.id)
         // WidgetKit can wake the extension independently of the menu bar process.
-        // Keep these observations local so it cannot consume the app's notification transitions.
+        // Keep these observations local so the monitoring process can still detect and notify on transitions.
         for start in stride(from: 0, to: stale.count, by: 40) {
             let batch = Array(stale[start..<min(start + 40, stale.count)])
             let rooms = (try? await Bilibili().rooms(batch)) ?? [:]
@@ -122,7 +122,7 @@ struct StationProvider: TimelineProvider {
 
     private static func assets(for channels: [Channel]) async -> (avatars: [Int64: CGImage], counts: [Int64: Int]) {
         let api = Bilibili()
-        // Reuse the main app's observation, requesting a missing count only for the current page.
+        // Reuse the shared observation, requesting a missing count only for the current page.
         return await withTaskGroup(of: (Int64, CGImage?, Int?).self) { group in
             for channel in channels {
                 let room = channel.room

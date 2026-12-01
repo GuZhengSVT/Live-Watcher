@@ -193,13 +193,28 @@ enum StationStore {
         else { throw WatchError.message("无法打开小组件共享容器。请检查应用签名。") }
         return directory.appendingPathComponent("station.json")
     }
-    static func load() throws -> Station {
-        let url = try location()
+    static func load() throws -> Station { try load(from: location()) }
+
+    private static func load(from url: URL) throws -> Station {
         do { return try JSONDecoder().decode(Station.self, from: Data(contentsOf: url)) }
         catch let error as CocoaError where error.code == .fileReadNoSuchFile { return Station() }
     }
-    static func save(_ state: Station) throws {
-        try JSONEncoder().encode(state).write(to: location(), options: .atomic)
+
+    static func update<Value>(at location: URL? = nil, _ change: (inout Station) throws -> Value) throws
+        -> (before: Station, after: Station, value: Value) {
+        let url = try location ?? self.location()
+        // Both processes edit this file. Lock a separate inode so atomic replacement preserves the lock.
+        let descriptor = open(url.appendingPathExtension("lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        guard descriptor >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        defer { close(descriptor) }
+        while flock(descriptor, LOCK_EX) != 0 {
+            guard errno == EINTR else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        }
+        let before = try load(from: url)
+        var after = before
+        let value = try change(&after)
+        if after != before { try JSONEncoder().encode(after).write(to: url, options: .atomic) }
+        return (before, after, value)
     }
 }
 

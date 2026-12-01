@@ -4,21 +4,30 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.await
 import java.io.File
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -185,6 +194,24 @@ internal fun command(action: String, vararg pairs: Pair<String, JsonElement>) = 
     pairs.forEach { (key, value) -> put(key, value) }
 }
 
+// WorkManager is initialized in the app's default process, separate from the widget provider.
+internal class WidgetRefreshReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val station = Repository.cachedStation(app)
+                if (station.channels.isNotEmpty()) WatchWorker.scheduleFromWidget(app, station)
+            } catch (error: Exception) {
+                Log.w("LiveWatcher", "Could not schedule the widget refresh", error)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
 internal class WatchWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         val refresh = Repository.refresh(applicationContext, force = false)
@@ -197,18 +224,32 @@ internal class WatchWorker(context: Context, parameters: WorkerParameters) : Cor
     }
 
     companion object {
-        fun schedule(context: Context, station: Station, hasFeeds: Boolean? = null) {
+        private const val PeriodicRefresh = "live-watcher-refresh"
+        private const val WidgetRefresh = "live-watcher-widget-refresh"
+        private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        fun schedule(
+            context: Context,
+            station: Station,
+            hasFeeds: Boolean? = null,
+            policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.UPDATE,
+        ): Operation {
             val manager = WorkManager.getInstance(context)
             if (station.channels.isEmpty() && hasFeeds == false) {
-                manager.cancelUniqueWork("live-watcher-refresh")
-                return
+                return manager.cancelUniqueWork(PeriodicRefresh)
             }
             val minutes = if (station.channels.isEmpty()) 30L else maxOf(15L, (station.preferences.interval + 59L) / 60)
             val request = PeriodicWorkRequestBuilder<WatchWorker>(minutes, TimeUnit.MINUTES)
                 .setInitialDelay(minutes, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(network)
                 .build()
-            manager.enqueueUniquePeriodicWork("live-watcher-refresh", ExistingPeriodicWorkPolicy.UPDATE, request)
+            return manager.enqueueUniquePeriodicWork(PeriodicRefresh, policy, request)
+        }
+
+        suspend fun scheduleFromWidget(context: Context, station: Station) {
+            schedule(context, station, policy = ExistingPeriodicWorkPolicy.KEEP).await()
+            val request = OneTimeWorkRequestBuilder<WatchWorker>().setConstraints(network).build()
+            WorkManager.getInstance(context).enqueueUniqueWork(WidgetRefresh, ExistingWorkPolicy.KEEP, request).await()
         }
     }
 }

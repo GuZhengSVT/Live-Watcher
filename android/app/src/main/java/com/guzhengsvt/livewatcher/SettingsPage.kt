@@ -171,7 +171,8 @@ private fun DetectionSettings(
                 ActionButton("保存", { interval?.let { save(command("interval", "seconds" to JsonPrimitive(it))) } },
                     enabled = interval != null && interval in 15..3600 && interval != preferences.interval)
             }
-            Text("后台最短间隔为 15 分钟，由系统调度。", fontSize = 12.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
+            Text("退出应用界面后，Android 会继续安排检测、更新小部件并发送已启用的开播提醒。定期检测最短间隔为 15 分钟。",
+                fontSize = 12.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
         }
     }
     StationCard(padding = PaddingValues(horizontal = 15.dp, vertical = 5.dp)) {

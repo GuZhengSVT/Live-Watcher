@@ -1,3 +1,4 @@
+import os
 import XCTest
 
 final class StationTests: XCTestCase {
@@ -84,6 +85,37 @@ final class StationTests: XCTestCase {
         XCTAssertTrue(restored.merge([7: room(1, 100)], requested: [7], since: since, at: since).isEmpty)
         XCTAssertEqual(restored.live.count, 1)
         XCTAssertEqual(restored.merge([7: room(1, 120)], requested: [7], since: since, at: since).count, 1)
+    }
+
+    func testSharedStationKeepsSettingsAndEmitsOnlyOneEventForOverlappingChecks() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("station.json")
+        _ = try StationStore.update(at: url) { $0.channels = [Channel(room: room(0), checked: time)] }
+        let checkStart = time.addingTimeInterval(1)
+        let live = room(1, 100)
+        let events = OSAllocatedUnfairLock(initialState: 0)
+
+        DispatchQueue.concurrentPerform(iterations: 3) { index in
+            do {
+                let (_, _, rooms) = try StationStore.update(at: url) { state -> [Room] in
+                    if index == 0 {
+                        state.preferences.sound = false
+                        return []
+                    }
+                    return state.merge([7: live], requested: [7], since: checkStart, at: checkStart.addingTimeInterval(1))
+                }
+                events.withLock { $0 += rooms.count }
+            } catch {
+                XCTFail(error.localizedDescription)
+            }
+        }
+
+        let after = try StationStore.update(at: url) { _ in }.after
+        XCTAssertEqual(after.live.map(\.room), [live])
+        XCTAssertFalse(after.preferences.sound)
+        XCTAssertEqual(events.withLock { $0 }, 1)
     }
 
     func testBaselineAndDistinctBroadcasts() {
