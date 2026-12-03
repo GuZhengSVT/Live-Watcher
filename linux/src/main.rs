@@ -104,8 +104,8 @@ fn run_gui(smoke: bool) -> Result<(), String> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Live Watcher")
-            .with_inner_size([900.0, 670.0])
-            .with_min_inner_size([660.0, 550.0])
+            .with_inner_size([1040.0, 700.0])
+            .with_min_inner_size([780.0, 520.0])
             .with_active(!smoke)
             .with_app_id("live-watcher")
             .with_icon(tray::window_icon(64)),
@@ -258,7 +258,7 @@ fn check() -> i32 {
             "{} · {} · {} / {} · {} · {}",
             room.display_name(),
             if channel.unavailable {
-                "待确认"
+                "暂未获取状态"
             } else {
                 room.status_label()
             },

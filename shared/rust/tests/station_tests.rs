@@ -463,3 +463,59 @@ fn widget_page_clamps_when_live_count_shrinks() {
     assert_eq!(empty.live_count, 0);
     assert!(empty.channels.is_empty());
 }
+
+#[test]
+fn channel_and_room_presentation_helpers() {
+    let mut r = room_started(1, 1000);
+    r.signature = Some("   个性签名  \n ".to_owned());
+    r.online_rank_count = Some(1234);
+
+    let mut ch = Channel::new(r.clone(), TIME);
+    assert!(ch.is_live_now());
+    assert_eq!(ch.status_text(), "直播中");
+    assert_eq!(ch.clean_signature(), Some("个性签名"));
+    assert_eq!(ch.tile_caption(), "个性签名");
+
+    ch.unavailable = true;
+    assert!(!ch.is_live_now());
+    assert_eq!(ch.status_text(), "暂未获取状态");
+    assert_eq!(ch.tile_caption(), "暂未获取状态");
+
+    let mut rotating = Channel::new(room(2), TIME);
+    assert_eq!(rotating.tile_caption(), "轮播中");
+    rotating.room.signature = Some("   ".to_owned());
+    assert_eq!(rotating.clean_signature(), None);
+
+    let mut offline = Channel::new(room(0), TIME);
+    offline.room.signature = Some("".to_owned());
+    assert_eq!(offline.tile_caption(), "未开播");
+
+    assert_eq!(r.live_duration(1000), Some("刚刚开播".to_owned()));
+    assert_eq!(r.live_duration(1045), Some("刚刚开播".to_owned()));
+    assert_eq!(r.live_duration(1060), Some("已播 1 分钟".to_owned()));
+    assert_eq!(r.live_duration(1000 + 45 * 60), Some("已播 45 分钟".to_owned()));
+    assert_eq!(r.live_duration(1000 + 3600), Some("已播 1 小时".to_owned()));
+    assert_eq!(r.live_duration(1000 + 3600 + 17 * 60), Some("已播 1 小时 17 分".to_owned()));
+    assert_eq!(r.live_duration(999), None);
+    assert_eq!(r.live_duration(1000 + 7 * 86_400), None);
+    assert_eq!(room_started(1, 0).live_duration(2000), None);
+    assert_eq!(room_started(0, 1000).live_duration(2000), None);
+
+    assert_eq!(
+        r.live_meta(false, 1000 + 14 * 60),
+        Some("虚拟日常 · 已播 14 分钟".to_owned())
+    );
+    assert_eq!(
+        r.live_meta(true, 1000 + 14 * 60),
+        Some("虚拟日常 · 同接 1,234 · 已播 14 分钟".to_owned())
+    );
+
+    let mut fallback = r.clone();
+    fallback.subcategory.clear();
+    assert_eq!(
+        fallback.live_meta(false, 500),
+        Some("虚拟主播".to_owned())
+    );
+    fallback.category.clear();
+    assert_eq!(fallback.live_meta(false, 500), None);
+}

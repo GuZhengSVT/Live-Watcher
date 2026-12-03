@@ -1,7 +1,9 @@
 pub mod backup;
 pub mod common;
 pub mod dashboard;
+pub mod detail;
 pub mod dialogs;
+pub mod icons;
 pub mod schedule;
 pub mod settings;
 pub mod widget;

@@ -252,6 +252,43 @@ impl Room {
     pub fn widget_url(&self) -> String {
         format!("livewatcher://room/{}", self.room_id)
     }
+
+    pub fn live_duration(&self, now_unix: i64) -> Option<String> {
+        let seconds = now_unix - self.started;
+        if !self.is_live() || self.started <= 0 || !(0..7 * 86_400).contains(&seconds) {
+            return None;
+        }
+        let minutes = seconds / 60;
+        if minutes < 1 {
+            return Some("刚刚开播".to_owned());
+        }
+        if minutes < 60 {
+            return Some(format!("已播 {minutes} 分钟"));
+        }
+        let hours = minutes / 60;
+        let rest = minutes % 60;
+        if rest == 0 {
+            Some(format!("已播 {hours} 小时"))
+        } else {
+            Some(format!("已播 {hours} 小时 {rest} 分"))
+        }
+    }
+
+    pub fn live_meta(&self, including_viewers: bool, now_unix: i64) -> Option<String> {
+        let mut parts = Vec::new();
+        if !self.subcategory.is_empty() {
+            parts.push(self.subcategory.clone());
+        } else if !self.category.is_empty() {
+            parts.push(self.category.clone());
+        }
+        if including_viewers {
+            parts.push(Self::online_rank_label(self.online_rank_count));
+        }
+        if let Some(duration) = self.live_duration(now_unix) {
+            parts.push(duration);
+        }
+        (!parts.is_empty()).then(|| parts.join(" · "))
+    }
 }
 
 fn format_count(value: i32) -> String {
@@ -304,6 +341,37 @@ impl Channel {
 
     pub fn id(&self) -> i64 {
         self.room.uid
+    }
+
+    pub fn is_live_now(&self) -> bool {
+        !self.unavailable && self.room.is_live()
+    }
+
+    pub fn status_text(&self) -> &'static str {
+        if self.unavailable {
+            "暂未获取状态"
+        } else {
+            self.room.status_label()
+        }
+    }
+
+    pub fn clean_signature(&self) -> Option<&str> {
+        self.room
+            .signature
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+    }
+
+    pub fn tile_caption(&self) -> &str {
+        if self.unavailable {
+            "暂未获取状态"
+        } else if self.room.status == 2 {
+            "轮播中"
+        } else {
+            self.clean_signature()
+                .unwrap_or_else(|| self.room.status_label())
+        }
     }
 
     /// Applies one observation. Returns true when a new broadcast started and
@@ -440,7 +508,7 @@ impl AppearancePalette {
             Self::Mint => "奶绿",
             Self::White => "纯白",
             Self::Black => "纯黑",
-            Self::Claude => "Claude 风格",
+            Self::Claude => "Claude",
             Self::Winter => "冬季",
         }
     }

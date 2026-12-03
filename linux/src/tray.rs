@@ -82,6 +82,11 @@ impl Tray for LiveTray {
             .unwrap_or_default();
         if !live.is_empty() {
             items.push(MenuItem::Separator);
+            items.push(MenuItem::Standard(StandardItem {
+                label: format!("正在直播（{}）", live.len()),
+                enabled: false,
+                ..Default::default()
+            }));
             for entry in live {
                 let room_id = entry.room_id;
                 items.push(MenuItem::Standard(StandardItem {

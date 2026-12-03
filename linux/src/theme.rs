@@ -1,22 +1,118 @@
-//! Colors, fonts and system appearance for the Linux build.
+//! Colors, typography, fonts and system appearance for the Linux build.
 //!
-//! The five palettes and their exact colors are ported from macos/Shared/Palette.swift.
+//! The five palettes, type ramp, and calendar colors are ported from
+//! macos/Shared/Palette.swift and android/.../StationTheme.kt.
 
 use std::process::Command;
 use std::sync::Arc;
 
-use egui::{Color32, FontFamily, FontId, Stroke, TextStyle, Visuals};
-use livewatcher_core::{Appearance, AppearanceMode, AppearancePalette};
+use chrono::{Datelike, Weekday};
+use egui::{Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle, Visuals};
+use livewatcher_core::{Appearance, AppearanceMode, AppearancePalette, Week};
+
+/// Text styles following the user's base font size (offsets match macOS ScaledStyle).
+#[derive(Clone, Copy, Debug)]
+pub enum ScaledStyle {
+    LargeTitle,
+    Title,
+    Title2,
+    Title3,
+    Headline,
+    Body,
+    Callout,
+    Subheadline,
+    Footnote,
+}
+
+impl ScaledStyle {
+    pub fn size(self, base: f32) -> f32 {
+        let offset = match self {
+            Self::LargeTitle => 13.0,
+            Self::Title => 8.0,
+            Self::Title2 => 4.0,
+            Self::Title3 => 2.0,
+            Self::Headline | Self::Body => 0.0,
+            Self::Callout => -1.0,
+            Self::Subheadline => -2.0,
+            Self::Footnote => -3.0,
+        };
+        (base + offset).max(9.0)
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Theme {
-    pub page: Color32,
-    pub text: Color32,
-    pub secondary: Color32,
-    pub card: Color32,
-    pub line: Color32,
+    pub dark: bool,
     pub accent: Color32,
     pub on_accent: Color32,
+    pub canvas: Color32,
+    pub sidebar: Color32,
+    pub sidebar_selected: Color32,
+    pub raised: Color32,
+    pub control: Color32,
+    pub hairline: Color32,
+    pub divider: Color32,
+    pub text: Color32,
+    pub secondary: Color32,
+    pub tertiary: Color32,
+    pub live: Color32,
+    pub warning: Color32,
+    pub destructive: Color32,
+}
+
+pub const fn rgb(hex: u32) -> Color32 {
+    Color32::from_rgb(
+        ((hex >> 16) & 0xFF) as u8,
+        ((hex >> 8) & 0xFF) as u8,
+        (hex & 0xFF) as u8,
+    )
+}
+
+pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
+    let t = t.clamp(0.0, 1.0);
+    let inv = 1.0 - t;
+    let mix = |ca: u8, cb: u8| -> u8 { (ca as f32 * inv + cb as f32 * t).round() as u8 };
+    Color32::from_rgba_unmultiplied(
+        mix(a.r(), b.r()),
+        mix(a.g(), b.g()),
+        mix(a.b(), b.b()),
+        mix(a.a(), b.a()),
+    )
+}
+
+pub fn palette_swatch(palette: AppearancePalette) -> Color32 {
+    match palette {
+        AppearancePalette::Mint => rgb(0x4FA176),
+        AppearancePalette::White => Color32::WHITE,
+        AppearancePalette::Black => rgb(0x1D1D1F),
+        AppearancePalette::Claude => rgb(0xD97757),
+        AppearancePalette::Winter => rgb(0x4A86C5),
+    }
+}
+
+pub fn schedule_source_color(source_id: &str, dark: bool) -> Color32 {
+    const LIGHT: [u32; 10] = [
+        0x007AFF, // Blue
+        0xAF52DE, // Purple
+        0xFF2D55, // Pink
+        0xFF9500, // Orange
+        0x30B0C7, // Teal
+        0x34C759, // Green
+        0x5856D6, // Indigo
+        0x32ADE6, // Cyan
+        0xA2845E, // Brown
+        0x00C7BE, // Mint
+    ];
+    const DARK: [u32; 10] = [
+        0x0A84FF, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0x40CBE0, 0x30D158, 0x5E5CE6, 0x64D2FF, 0xAC8E68,
+        0x63E6E2,
+    ];
+    let mut hash: u32 = 5381;
+    for &byte in source_id.as_bytes() {
+        hash = hash.wrapping_mul(33).wrapping_add(byte as u32);
+    }
+    let index = (hash as usize) % LIGHT.len();
+    rgb(if dark { DARK[index] } else { LIGHT[index] })
 }
 
 impl Theme {
@@ -26,108 +122,176 @@ impl Theme {
             AppearanceMode::Light => false,
             AppearanceMode::Dark => true,
         };
-        let (page, text, secondary, card, line, accent, on_accent) =
-            match (appearance.palette, dark) {
-                (AppearancePalette::Mint, true) => (
-                    0x1B211E, 0xCDD6CF, 0xA3ADA6, 0x252D29, 0x39453E, 0x91AD9C, 0x18231C,
-                ),
-                (AppearancePalette::Mint, false) => (
-                    0xEFF4E8, 0x192E25, 0x506358, 0xFAFCF7, 0xD3DECD, 0x33664D, 0xFFFFFF,
-                ),
-                (AppearancePalette::White, true) => (
-                    0x161719, 0xF7F7F7, 0xB2B3B7, 0x232426, 0x404146, 0xE8E8EA, 0x1D1E20,
-                ),
-                (AppearancePalette::White, false) => (
-                    0xFFFFFF, 0x1B1C1F, 0x595D64, 0xF8F9FB, 0xE0E3E8, 0x3F4652, 0xFFFFFF,
-                ),
-                (AppearancePalette::Black, true) => (
-                    0x000000, 0xFFFFFF, 0xB5B5B5, 0x131313, 0x383838, 0xFFFFFF, 0x000000,
-                ),
-                (AppearancePalette::Black, false) => (
-                    0xF0F0F0, 0x0B0B0B, 0x565656, 0xFAFAFA, 0xD6D6D6, 0x151515, 0xFFFFFF,
-                ),
-                (AppearancePalette::Claude, true) => (
-                    0x211E1B, 0xFAEEE0, 0xC4B5A5, 0x302823, 0x554438, 0xF0A682, 0x291B15,
-                ),
-                (AppearancePalette::Claude, false) => (
-                    0xF5EFE6, 0x332920, 0x6D5E52, 0xFFF9F1, 0xE2D5C8, 0xA34B30, 0xFFFFFF,
-                ),
-                (AppearancePalette::Winter, true) => (
-                    0x1B2129, 0xCDD5DF, 0xA1ADBC, 0x252D38, 0x3A4655, 0x90A8BF, 0x19242F,
-                ),
-                (AppearancePalette::Winter, false) => (
-                    0xECF4FC, 0x162A45, 0x4C6180, 0xF9FCFF, 0xCFDFEE, 0x2A5C8B, 0xFFFFFF,
-                ),
-            };
+        let accent = match (appearance.palette, dark) {
+            (AppearancePalette::Mint, true) => rgb(0x6CC495),
+            (AppearancePalette::Mint, false) => rgb(0x2E7D57),
+            (AppearancePalette::White, true) => rgb(0x0A84FF),
+            (AppearancePalette::White, false) => rgb(0x007AFF),
+            (AppearancePalette::Black, true) => rgb(0x8E8E93),
+            (AppearancePalette::Black, false) => rgb(0x1D1D1F),
+            (AppearancePalette::Claude, true) => rgb(0xE38B68),
+            (AppearancePalette::Claude, false) => rgb(0xBF5A36),
+            (AppearancePalette::Winter, true) => rgb(0x7DB0E6),
+            (AppearancePalette::Winter, false) => rgb(0x2E6CAD),
+        };
+        let on_accent = match (appearance.palette, dark) {
+            (AppearancePalette::Mint, true) => rgb(0x0D2016),
+            (AppearancePalette::Claude, true) => rgb(0x261108),
+            (AppearancePalette::Winter, true) => rgb(0x0D1B2A),
+            _ => Color32::WHITE,
+        };
+        let canvas = match (appearance.palette, dark) {
+            (AppearancePalette::Mint, true) => rgb(0x1C211E),
+            (AppearancePalette::Mint, false) => rgb(0xF3F7F1),
+            (AppearancePalette::White, true) => rgb(0x141416),
+            (AppearancePalette::White, false) => Color32::WHITE,
+            (AppearancePalette::Black, true) => rgb(0x000000),
+            (AppearancePalette::Black, false) => rgb(0xF5F5F7),
+            (AppearancePalette::Claude, true) => rgb(0x23201D),
+            (AppearancePalette::Claude, false) => rgb(0xF8F5EF),
+            (AppearancePalette::Winter, true) => rgb(0x1B1F26),
+            (AppearancePalette::Winter, false) => rgb(0xF2F6FB),
+        };
+        let raised = if dark {
+            match appearance.palette {
+                AppearancePalette::White => rgb(0x202024),
+                AppearancePalette::Black => rgb(0x161618),
+                _ => lerp_color(canvas, Color32::WHITE, 0.075),
+            }
+        } else if appearance.palette == AppearancePalette::White {
+            rgb(0xF5F5F7)
+        } else {
+            Color32::WHITE
+        };
+        let sidebar = if dark {
+            match appearance.palette {
+                AppearancePalette::Black => rgb(0x0D0D0F),
+                _ => lerp_color(canvas, Color32::WHITE, 0.04),
+            }
+        } else if appearance.palette == AppearancePalette::White {
+            rgb(0xF5F5F7)
+        } else {
+            lerp_color(canvas, rgb(0xE8E8EC), 0.35)
+        };
+        let sidebar_selected = if dark {
+            lerp_color(sidebar, Color32::WHITE, 0.11)
+        } else {
+            lerp_color(sidebar, Color32::BLACK, 0.07)
+        };
+        let control = if dark {
+            lerp_color(canvas, Color32::WHITE, 0.09)
+        } else {
+            lerp_color(canvas, Color32::BLACK, 0.055)
+        };
+        let hairline = if dark {
+            Color32::from_white_alpha(31)
+        } else {
+            Color32::from_black_alpha(20)
+        };
+        let divider = if dark {
+            Color32::from_white_alpha(26)
+        } else {
+            Color32::from_black_alpha(18)
+        };
+        let text = rgb(if dark { 0xF5F5F7 } else { 0x1C1C1E });
+        let secondary = rgb(if dark { 0x98989D } else { 0x6C6C70 });
+        let tertiary = rgb(if dark { 0x636366 } else { 0x8E8E93 });
+        let live = rgb(if dark { 0xFF453A } else { 0xFF3B30 });
+        let warning = rgb(if dark { 0xFF9F0A } else { 0xFF9500 });
+
         Self {
-            page: Color32::from_rgb((page >> 16) as u8, (page >> 8) as u8, page as u8),
-            text: Color32::from_rgb((text >> 16) as u8, (text >> 8) as u8, text as u8),
-            secondary: Color32::from_rgb(
-                (secondary >> 16) as u8,
-                (secondary >> 8) as u8,
-                secondary as u8,
-            ),
-            card: Color32::from_rgb((card >> 16) as u8, (card >> 8) as u8, card as u8),
-            line: Color32::from_rgb((line >> 16) as u8, (line >> 8) as u8, line as u8),
-            accent: Color32::from_rgb((accent >> 16) as u8, (accent >> 8) as u8, accent as u8),
-            on_accent: Color32::from_rgb(
-                (on_accent >> 16) as u8,
-                (on_accent >> 8) as u8,
-                on_accent as u8,
-            ),
+            dark,
+            accent,
+            on_accent,
+            canvas,
+            sidebar,
+            sidebar_selected,
+            raised,
+            control,
+            hairline,
+            divider,
+            text,
+            secondary,
+            tertiary,
+            live,
+            warning,
+            destructive: live,
         }
-    }
-
-    pub fn stroke(self) -> Stroke {
-        Stroke::new(1.0, self.line)
-    }
-
-    pub fn accent_stroke(self) -> Stroke {
-        Stroke::new(1.0, self.accent.gamma_multiply(0.55))
     }
 }
 
 /// Install the style for the whole UI.
 pub fn apply(ctx: &egui::Context, theme: Theme, font_size: f64) {
     let base = font_size as f32;
-    let dark = theme.page.r() < 128;
-    let mut visuals = if dark {
+    let mut visuals = if theme.dark {
         Visuals::dark()
     } else {
         Visuals::light()
     };
-    visuals.panel_fill = theme.page;
-    visuals.window_fill = theme.card;
-    visuals.extreme_bg_color = theme.page;
-    visuals.faint_bg_color = theme.card;
+    let hover_bg = if theme.dark {
+        lerp_color(theme.raised, Color32::WHITE, 0.12)
+    } else {
+        lerp_color(theme.raised, Color32::BLACK, 0.06)
+    };
+    let active_bg = if theme.dark {
+        lerp_color(theme.raised, Color32::WHITE, 0.18)
+    } else {
+        lerp_color(theme.raised, Color32::BLACK, 0.10)
+    };
+    visuals.panel_fill = theme.canvas;
+    visuals.window_fill = theme.raised;
+    visuals.extreme_bg_color = theme.raised;
+    visuals.faint_bg_color = theme.control;
     visuals.hyperlink_color = theme.accent;
     visuals.selection.bg_fill = theme.accent;
     visuals.selection.stroke = Stroke::new(1.0, theme.on_accent);
-    visuals.widgets.noninteractive.bg_stroke = theme.stroke();
+    visuals.window_stroke = Stroke::new(1.0, theme.hairline);
+    visuals.window_corner_radius = CornerRadius::same(12);
+    visuals.menu_corner_radius = CornerRadius::same(9);
+
+    visuals.widgets.noninteractive.bg_fill = theme.raised;
+    visuals.widgets.noninteractive.weak_bg_fill = theme.control;
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(0.75, theme.hairline);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, theme.text);
-    visuals.widgets.inactive.bg_fill = theme.card;
-    visuals.widgets.inactive.weak_bg_fill = theme.card;
+    visuals.widgets.noninteractive.corner_radius = CornerRadius::same(8);
+
+    visuals.widgets.inactive.bg_fill = theme.control;
+    visuals.widgets.inactive.weak_bg_fill = theme.control;
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, theme.text);
-    visuals.widgets.inactive.bg_stroke = theme.stroke();
-    visuals.widgets.hovered.bg_fill = theme.line;
-    visuals.widgets.hovered.weak_bg_fill = theme.line;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(0.75, theme.hairline);
+    visuals.widgets.inactive.corner_radius = CornerRadius::same(8);
+
+    visuals.widgets.hovered.bg_fill = hover_bg;
+    visuals.widgets.hovered.weak_bg_fill = hover_bg;
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, theme.text);
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.5, theme.accent);
-    visuals.widgets.active.bg_fill = theme.line;
-    visuals.widgets.active.weak_bg_fill = theme.line;
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, theme.accent.gamma_multiply(0.7));
+    visuals.widgets.hovered.corner_radius = CornerRadius::same(8);
+
+    visuals.widgets.active.bg_fill = active_bg;
+    visuals.widgets.active.weak_bg_fill = active_bg;
     visuals.widgets.active.fg_stroke = Stroke::new(1.0, theme.text);
     visuals.widgets.active.bg_stroke = Stroke::new(1.0, theme.accent);
+    visuals.widgets.active.corner_radius = CornerRadius::same(8);
 
     ctx.set_visuals(visuals);
     ctx.all_styles_mut(|style| {
         style.text_styles = [
             (
                 TextStyle::Small,
-                FontId::proportional((base - 2.0).max(9.0)),
+                FontId::proportional(ScaledStyle::Subheadline.size(base)),
             ),
-            (TextStyle::Body, FontId::proportional(base)),
-            (TextStyle::Button, FontId::proportional(base)),
-            (TextStyle::Heading, FontId::proportional(base + 5.0)),
+            (
+                TextStyle::Body,
+                FontId::proportional(ScaledStyle::Body.size(base)),
+            ),
+            (
+                TextStyle::Button,
+                FontId::proportional(ScaledStyle::Body.size(base)),
+            ),
+            (
+                TextStyle::Heading,
+                FontId::proportional(ScaledStyle::Title2.size(base)),
+            ),
             (TextStyle::Monospace, FontId::monospace(base)),
         ]
         .into();
@@ -166,14 +330,6 @@ pub fn detect_cjk_font() -> Option<String> {
     Some(path)
 }
 
-const WORDMARK: &str = "live-watcher-wordmark";
-
-pub fn wordmark(size: f32, color: Color32) -> egui::RichText {
-    egui::RichText::new("Live Watcher")
-        .font(FontId::new(size, FontFamily::Name(WORDMARK.into())))
-        .color(color)
-}
-
 pub fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     if let Some((path, index)) = cjk_font() {
@@ -188,20 +344,6 @@ pub fn install_fonts(ctx: &egui::Context) {
             }
         }
     }
-
-    let mut wordmark = fonts.families[&FontFamily::Proportional].clone();
-    if let Some((path, index, _)) = matching_font("Georgia,serif:weight=bold:slant=italic") {
-        if let Ok(bytes) = std::fs::read(path) {
-            fonts.font_data.insert(
-                WORDMARK.to_owned(),
-                Arc::new(egui::FontData::from_blob(Arc::new(bytes), index)),
-            );
-            wordmark.insert(0, WORDMARK.to_owned());
-        }
-    }
-    fonts
-        .families
-        .insert(FontFamily::Name(WORDMARK.into()), wordmark);
     ctx.set_fonts(fonts);
 }
 
@@ -257,46 +399,87 @@ pub fn system_prefers_dark() -> bool {
 
 /// Chinese month/day label used by the timeline ("11月16日").
 pub fn month_day_label(date: chrono::NaiveDate) -> String {
-    use chrono::Datelike;
     format!("{}月{}日", date.month(), date.day())
 }
 
-pub fn weekday_label(weekday: chrono::Weekday) -> &'static str {
-    use chrono::Weekday;
+pub fn short_weekday_label(weekday: Weekday) -> &'static str {
     match weekday {
-        Weekday::Mon => "星期一",
-        Weekday::Tue => "星期二",
-        Weekday::Wed => "星期三",
-        Weekday::Thu => "星期四",
-        Weekday::Fri => "星期五",
-        Weekday::Sat => "星期六",
-        Weekday::Sun => "星期日",
+        Weekday::Mon => "周一",
+        Weekday::Tue => "周二",
+        Weekday::Wed => "周三",
+        Weekday::Thu => "周四",
+        Weekday::Fri => "周五",
+        Weekday::Sat => "周六",
+        Weekday::Sun => "周日",
     }
 }
 
-/// Paint the eight-petal aster mark from the macOS app.
-pub fn paint_aster(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
-    let size = rect.width().min(rect.height());
-    let center = rect.center();
-    for index in 0..8 {
-        let angle = std::f32::consts::PI * index as f32 / 4.0;
-        let (sin, cos) = angle.sin_cos();
-        let points = [
-            (-0.086, -0.49),
-            (0.086, -0.49),
-            (0.086, -0.07),
-            (-0.086, -0.07),
-        ]
-        .map(|(x, y)| {
-            let x = x * size;
-            let y = y * size;
-            egui::pos2(center.x + x * cos + y * sin, center.y - x * sin + y * cos)
-        });
-        painter.add(egui::Shape::convex_polygon(
-            points.to_vec(),
-            color,
-            egui::Stroke::NONE,
-        ));
+pub fn format_week_range(week: &Week) -> String {
+    let start = week.local_start().date_naive();
+    let end = week.local_end_inclusive().date_naive();
+    if start.month() == end.month() {
+        format!("{}月{}日 – {}日", start.month(), start.day(), end.day())
+    } else {
+        format!(
+            "{}月{}日 – {}月{}日",
+            start.month(),
+            start.day(),
+            end.month(),
+            end.day()
+        )
     }
-    painter.circle_filled(center, size * 0.085, color);
+}
+
+pub fn format_week_caption(week: &Week, is_current: bool) -> String {
+    let start = week.local_start().date_naive();
+    let mut caption = format!("{}年 · 第 {} 周", start.year(), start.iso_week().week());
+    if is_current {
+        caption.push_str(" · 本周");
+    }
+    caption
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_all_palettes_in_light_and_dark() {
+        for palette in AppearancePalette::ALL {
+            for mode in [AppearanceMode::Light, AppearanceMode::Dark] {
+                let theme = Theme::resolve(
+                    Appearance {
+                        font_size: 14.0,
+                        mode,
+                        palette,
+                    },
+                    false,
+                );
+                assert_eq!(theme.dark, mode == AppearanceMode::Dark);
+                assert_ne!(theme.text, theme.canvas);
+                assert_ne!(theme.accent, theme.on_accent);
+            }
+        }
+        assert_eq!(
+            Theme::resolve(
+                Appearance {
+                    font_size: 14.0,
+                    mode: AppearanceMode::System,
+                    palette: AppearancePalette::Mint,
+                },
+                true,
+            )
+            .dark,
+            true
+        );
+    }
+
+    #[test]
+    fn schedule_source_color_is_deterministic() {
+        let a = schedule_source_color("channel:12345", false);
+        let b = schedule_source_color("channel:12345", false);
+        assert_eq!(a, b);
+        let dark = schedule_source_color("channel:12345", true);
+        assert_ne!(a, dark);
+    }
 }

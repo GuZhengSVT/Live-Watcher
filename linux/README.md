@@ -4,45 +4,41 @@ Live Watcher 是一款 macOS 菜单栏应用，用来跟踪 B 站主播的直播
 Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托盘使用
 **ksni**（StatusNotifierItem），通知走 **notify-rust**，HTTP 通过
 **reqwest + rustls**。不需要登录 B 站，只读取公开接口。二进制名为
-`live-watcher`，版本 0.1.3，许可证 GPL-3.0-or-later。
+`live-watcher`，版本 1.0.5，许可证 GPL-3.0-or-later。
 
 GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公开接口、ICS 周表、
 配置读写、通知规则）位于与 Android 共用的 [Rust 核心](../shared/rust/)。
 
 ## 安装
 
-下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.3/live-watcher-0.1.3-1-x86_64.pkg.tar.zst)，执行：
+下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/live-watcher-1.0.5-1-x86_64.pkg.tar.zst)，执行：
 
 ```sh
-sudo pacman -U live-watcher-0.1.3-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.5-1-x86_64.pkg.tar.zst
 ```
 
 ## 已实现功能
 
-- **关注与检测**：输入 UID、个人空间链接或直播间链接；定时检测（15–3600 秒）
-  与「立即检测」；直播中的 UP 主置顶，显示最近直播画面、标题、分区与同接。
-- **开播提醒**：freedesktop 通知；支持全局分区规则与单主播覆盖，支持关闭声音；
-  首次添加已开播的主播不会补发提醒。
-- **周表与时间线**：导入 HTTPS / webcal ICS 订阅，关联主播或作为独立订阅；
-  按本机时区汇总，支持切换周、显示/隐藏来源、管理订阅、失败时保留上次缓存。
+- **分栏导航与搜索**：左侧栏包含「正在直播」「全部关注」「时间线」与关注的 UP 主列表（可随时折叠）；顶部工具栏支持按 UP 主昵称、直播标题、UID、直播间号或日程内容即时搜索。
+- **关注、直播卡片与主播详情**：输入 UID、个人空间链接或直播间链接添加关注；定时检测（15–3600 秒）与「立即检测」；直播中的 UP 主置顶为无边框 16:9 预览卡片，显示直播徽章、同接与已播时长；未开播与轮播主播以头像网格展示，点击可进入主播详情页（查看简介、直达直播间/B 站动态/周表、开关开播提醒与近期两周日程）。
+- **开播提醒**：freedesktop 通知；支持全局分区规则与单主播覆盖，支持关闭声音；首次添加已开播的主播不会补发提醒。
+- **周表与时间线**：导入 HTTPS / webcal ICS 订阅，关联主播或作为独立订阅；按本机时区以彩色日历条汇总，支持红线当前时间指示、切换周、展开已结束日程、显示/隐藏来源、管理订阅、失败时保留上次缓存。
 - **配置备份**：与 macOS 和 Android 互通的 JSON 配置文件，支持选择要导入或导出的项目。
-- **外观**：跟随系统 / 日间 / 黑暗，五套配色（奶绿、纯白、纯黑、Claude、冬季），
-  字号 12–22 pt，选择纯白/纯黑会同步切换模式。
+- **外观**：跟随系统 / 日间 / 黑暗，五套配色圆点选择器（奶绿、纯白、纯黑、Claude、冬季），字号 12–22 pt，选择纯白/纯黑会同步切换模式。
 - **托盘**：StatusNotifierItem 菜单（打开窗口、正在直播的主播、立即检测、设置、退出）。
-- **桌面小组件替代**：独立浮动窗口，小 / 中 / 大三档，只显示正在直播的主播，
-  支持翻页与点击进入直播间。
+- **桌面小组件替代**：独立浮动窗口，小 / 中 / 大三档（单场直播的中型窗口提供精选横排布局，小尺寸与列表项支持头像直播状态标识），只显示正在直播的主播，支持翻页与点击进入直播间。
 - **中文界面**：自动通过 fontconfig 寻找 CJK 字体（MiSans、Noto Sans CJK、文泉驿等）。
 
 ## 与 macOS 版对照
 
 | 功能 | macOS 版 | Linux（本移植） |
 | --- | --- | --- |
-| 关注、定时/手动检测 | 菜单栏 + 主窗口 | egui 主窗口 |
-| 直播列表、预览、标题、分区、同接 | SwiftUI | egui 卡片，相同公开接口 |
+| 关注、定时/手动检测 | 菜单栏 + 主窗口分栏 | StatusNotifierItem 托盘 + egui 分栏主窗口 |
+| 直播列表、详情页、已播时长 | SwiftUI | egui 无边框卡片、头像网格与主播详情页 |
 | 开播通知 | UserNotifications | notify-rust（org.freedesktop.Notifications） |
 | 分区规则（全局 + 单主播） | 支持 | 支持 |
-| 周表 / 时间线 | HTTPS、webcal、按周汇总 | 相同，ICS 解析在 core |
-| 外观 | 3 模式、5 配色、12–22 pt | 相同 |
+| 周表 / 时间线 | HTTPS、webcal、按周与彩色日程汇总 | 相同，ICS 解析在 core |
+| 外观 | 3 模式、5 配色圆点、12–22 pt | 相同 |
 | 桌面小组件 | WidgetKit 小/中/大 | 浮动窗口（小/中/大），X11 下可置顶 |
 | 配置导入与导出 | Live Watcher JSON 配置格式 | 同一格式，可双向迁移 |
 | 菜单栏 | NSStatusItem | StatusNotifierItem 托盘 |
@@ -126,7 +122,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 | 文件 | 作用 |
 | --- | --- |
 | `PKGBUILD` | 包名 `live-watcher`，从本地源码包构建 |
-| `make-source.sh` | 生成 `live-watcher-0.1.3.tar.gz`（顶层 `live-watcher-rs/`）并调用 makepkg |
+| `make-source.sh` | 生成 `live-watcher-1.0.5.tar.gz`（顶层 `live-watcher-rs/`）并调用 makepkg |
 | `live-watcher.desktop` | 桌面入口 |
 | `live-watcher.svg` / `live-watcher.png` | 棕色卡通鱿鱼图标（板栗 Q 版，256×256） |
 
@@ -134,7 +130,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 cd linux/packaging
 ./make-source.sh            # 生成源码包并构建/测试/打包
 ./make-source.sh --no-build # 只生成源码包
-sudo pacman -U live-watcher-0.1.3-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.5-1-x86_64.pkg.tar.zst
 ```
 
 `source` 指向本地 tarball，因此 `sha256sums=('SKIP')`，仅用于本地打包；

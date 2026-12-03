@@ -281,21 +281,6 @@ pub fn paint_cover(
         .paint_at(ui, rect);
 }
 
-/// A round avatar placeholder with the first character of the name.
-pub fn paint_initial(ui: &mut egui::Ui, rect: egui::Rect, text: &str, theme: crate::theme::Theme) {
-    let painter = ui.painter();
-    painter.circle_filled(rect.center(), rect.width() * 0.5, theme.page);
-    if let Some(character) = text.chars().next() {
-        painter.text(
-            rect.center(),
-            egui::Align2::CENTER_CENTER,
-            character,
-            egui::FontId::proportional(rect.height() * 0.42),
-            theme.accent,
-        );
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

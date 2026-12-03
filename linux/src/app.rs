@@ -37,10 +37,12 @@ pub fn send<T>(tx: &RepaintSender<T>, message: T) {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Page {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SidebarItem {
+    Live,
     All,
     Timeline,
+    Channel(i64),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -78,9 +80,9 @@ impl WidgetSize {
 
     pub fn window_size(self) -> egui::Vec2 {
         match self {
-            Self::Small => egui::vec2(270.0, 165.0),
-            Self::Medium => egui::vec2(420.0, 190.0),
-            Self::Large => egui::vec2(420.0, 320.0),
+            Self::Small => egui::vec2(240.0, 180.0),
+            Self::Medium => egui::vec2(400.0, 185.0),
+            Self::Large => egui::vec2(400.0, 360.0),
         }
     }
 }
@@ -174,7 +176,10 @@ pub struct App {
     refresh_failure: Option<String>,
     pub areas: Vec<LiveArea>,
     pub schedules: ScheduleStore,
-    pub page: Page,
+    pub selection: SidebarItem,
+    pub sidebar_open: bool,
+    pub query: String,
+    pub search_focus: bool,
     pub settings_tab: SettingsTab,
     pub backup_settings: crate::ui::backup::BackupSettings,
     tx: RepaintSender<Msg>,
@@ -191,9 +196,12 @@ pub struct App {
     next_refresh: Instant,
     refresh_after_import: bool,
     next_schedule_refresh: Instant,
-    schedule_refreshes: HashSet<Uuid>,
+    pub schedule_refreshes: HashSet<Uuid>,
     schedule_workers: Arc<tokio::sync::Semaphore>,
     pub timeline_cache: [Option<crate::ui::schedule::CachedAgenda>; 2],
+    pub upcoming_cache: Option<crate::ui::detail::UpcomingCache>,
+    pub showing_past_timeline: bool,
+    pub showing_past_modal: bool,
     last_interval: i32,
     pub quit: bool,
     quit_sent: bool,
@@ -261,7 +269,10 @@ impl App {
             refresh_failure: None,
             areas: LiveArea::defaults(),
             schedules,
-            page: Page::All,
+            selection: SidebarItem::All,
+            sidebar_open: true,
+            query: String::new(),
+            search_focus: false,
             settings_tab: SettingsTab::Notifications,
             backup_settings: Default::default(),
             tx,
@@ -281,6 +292,9 @@ impl App {
             schedule_refreshes: HashSet::new(),
             schedule_workers: Arc::new(tokio::sync::Semaphore::new(4)),
             timeline_cache: [None, None],
+            upcoming_cache: None,
+            showing_past_timeline: false,
+            showing_past_modal: false,
             last_interval,
             quit: false,
             quit_sent: false,
@@ -606,10 +620,59 @@ impl App {
 
     pub fn remove_channel(&mut self, uid: i64) {
         self.station.channels.retain(|channel| channel.id() != uid);
+        if self.selection == SidebarItem::Channel(uid) {
+            self.selection = SidebarItem::All;
+        }
         self.removing_channel = None;
         self.persist_now();
         self.update_tray_live();
         self.prefetch_images();
+    }
+
+    pub fn any_modal_open(&self) -> bool {
+        self.settings_open
+            || self.add.open
+            || self.rules_dialog.is_some()
+            || self.removing_channel.is_some()
+            || self.editor.is_some()
+            || self.schedule_modal.is_some()
+    }
+
+    pub fn filtered_channels(&self, ordered: &[Channel]) -> Vec<Channel> {
+        let text = self.query.trim();
+        if text.is_empty() || self.selection == SidebarItem::Timeline {
+            return ordered.to_vec();
+        }
+        let needle = text.to_lowercase();
+        ordered
+            .iter()
+            .filter(|channel| {
+                channel.room.display_name().to_lowercase().contains(&needle)
+                    || (channel.is_live_now()
+                        && channel.room.title.to_lowercase().contains(&needle))
+                    || channel.room.uid.to_string() == text
+                    || channel.room.room_id.to_string() == text
+            })
+            .cloned()
+            .collect()
+    }
+
+    pub fn handle_channel_action(&mut self, action: crate::ui::common::ChannelAction) {
+        use crate::ui::common::ChannelAction;
+        match action {
+            ChannelAction::OpenUrl(url) => self.open_url(url),
+            ChannelAction::ShowDetail(uid) => self.selection = SidebarItem::Channel(uid),
+            ChannelAction::Schedule(uid) => {
+                self.schedule_modal = Some(uid);
+                self.showing_past_modal = false;
+            }
+            ChannelAction::ImportSchedule(uid) => {
+                self.editor = Some(SubscriptionEditor::new(None, Some(uid)));
+            }
+            ChannelAction::Rules(uid) => self.rules_dialog = Some(uid),
+            ChannelAction::ToggleAlerts(uid) => self.toggle_alerts(uid),
+            ChannelAction::Remove(uid) => self.removing_channel = Some(uid),
+        }
     }
 
     pub fn toggle_alerts(&mut self, uid: i64) {
@@ -678,6 +741,11 @@ impl App {
             ));
         }
         store::save_station(&next)?;
+        if let SidebarItem::Channel(id) = self.selection {
+            if !next.channels.iter().any(|channel| channel.id() == id) {
+                self.selection = SidebarItem::All;
+            }
+        }
         let interval = next.preferences.interval;
         self.station = next;
         self.saved_station = self.station.clone();
@@ -961,12 +1029,28 @@ impl eframe::App for App {
             }
         }
         self.now = Utc::now();
-        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::R)) {
-            self.begin_refresh();
-        }
-        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::N)) {
-            self.add.open = true;
-            self.add.focus = true;
+        if !self.any_modal_open() {
+            if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::R)) {
+                if self.selection == SidebarItem::Timeline {
+                    self.refresh_schedules(false, None);
+                } else {
+                    self.begin_refresh();
+                }
+            }
+            if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::N)) {
+                self.add.open = true;
+                self.add.focus = true;
+                self.add.error = None;
+            }
+            if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::Comma)) {
+                self.open_settings();
+            }
+            if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::F)) {
+                self.search_focus = true;
+            }
+            if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::Backslash)) {
+                self.sidebar_open = !self.sidebar_open;
+            }
         }
         self.poll_messages();
         self.poll_images(ctx);
@@ -998,7 +1082,10 @@ impl eframe::App for App {
             if !self.station.channels.is_empty() && !self.refreshing {
                 deadline = deadline.min(self.next_refresh);
             }
-            if self.window_visible && (self.page == Page::Timeline || self.schedule_modal.is_some())
+            if self.window_visible
+                && (self.selection == SidebarItem::Timeline
+                    || self.schedule_modal.is_some()
+                    || !self.station.live().is_empty())
             {
                 let next_minute = 60 - self.now.timestamp().rem_euclid(60);
                 deadline = deadline.min(Instant::now() + Duration::from_secs(next_minute as u64));
@@ -1016,9 +1103,7 @@ impl eframe::App for App {
         }
         let ctx = ui.ctx().clone();
         if self.window_visible {
-            egui::CentralPanel::default()
-                .frame(egui::Frame::NONE.fill(self.theme.page).inner_margin(0))
-                .show(ui, |ui| self.main_ui(ui));
+            self.main_ui(ui);
             self.dialogs_ui(&ctx);
             self.persist_now();
         }
