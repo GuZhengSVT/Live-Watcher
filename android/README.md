@@ -1,6 +1,6 @@
 # Live Watcher Android
 
-Android 13 及以上，支持 arm64-v8a 真机和 x86_64 模拟器。直播查询、开播判断、分区规则、ICS 周表和配置格式与 Arch Linux 版共用 [Rust 核心](../rust/crates/livewatcher-core)。界面使用 Kotlin、Jetpack Compose 和 [Miuix](https://compose-miuix-ui.github.io/miuix/)。
+Android 13 及以上，支持 arm64-v8a 真机和 x86_64 模拟器。直播查询、开播判断、分区规则、ICS 周表和配置格式与 Arch Linux 版共用 [Rust 核心](../shared/rust/)。界面使用 Kotlin、Jetpack Compose 和 [Miuix](https://compose-miuix-ui.github.io/miuix/)。
 
 ## 安装
 
@@ -27,4 +27,4 @@ cd android
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Gradle 会为两个 ABI 编译 Rust 并打包到 APK。发布构建使用 `./gradlew :app:assembleRelease`，生成的 APK 需签名后才能安装。为让已安装设备接收更新，后续安装包需使用同一应用签名。
+Gradle 从仓库根目录的 Cargo 工作区为两个 ABI 编译 [JNI 桥接层](native/) 及其共享核心，并打包到 APK。发布构建使用 `./gradlew :app:assembleRelease`，生成的 APK 需签名后才能安装。为让已安装设备接收更新，后续安装包需使用同一应用签名。

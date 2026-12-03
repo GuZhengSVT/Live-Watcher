@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/livewatcher-core", "crates/live-watcher", "crates/livewatcher-android"]
+members = ["shared/rust", "linux", "android/native"]
 
 [workspace.package]
 version = "0.1.3"

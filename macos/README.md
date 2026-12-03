@@ -4,7 +4,7 @@ Live Watcher 支持 macOS 14 及以上。从 [macOS 0.1.4 通用 DMG](https://gi
 
 0.1.4 延续 Apple Development 签名，未经过 Apple 公证。若系统拦截首次启动，可查看 Apple 的说明。 [Apple 的安全设置说明](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 
-[Android 使用说明](android/README.md) · [Arch Linux 使用说明](rust/README.md)
+[Android 使用说明](../android/README.md) · [Arch Linux 使用说明](../linux/README.md)
 
 ## 关注主播
 
@@ -47,3 +47,30 @@ Live Watcher 支持 macOS 14 及以上。从 [macOS 0.1.4 通用 DMG](https://gi
 右键点击 macOS 桌面，选择「编辑小组件」，搜索 **Live Watcher**，再添加小、中或大尺寸的小组件。小组件只展示正在直播的主播，显示直播标题、主播名和「同接」。有多页时可用左右箭头切换；点击小尺寸卡片，或点击中、大尺寸里的直播条目，即可打开对应直播间。
 
 小组件始终跟随系统外观。桌面显示由 macOS 调度，可能晚于后台检测和开播通知。
+
+## 构建与测试
+
+使用支持 Swift 6 的 Xcode 打开 [LiveWatcher.xcodeproj](LiveWatcher.xcodeproj)，选择 **Live Watcher** scheme。使用自己的证书构建时，在 Xcode 的签名设置中为主应用、小组件和后台助手选择同一个开发团队。后台助手与主应用使用相同的签名标识，以共用通知授权并请求刷新同一个小组件。
+
+以下命令从仓库根目录构建通用应用。
+
+```sh
+xcodebuild -project macos/LiveWatcher.xcodeproj -scheme 'Live Watcher' \
+  -destination 'generic/platform=macOS' -configuration Release \
+  ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO build
+```
+
+项目测试也从仓库根目录运行。
+
+```sh
+xcodebuild -project macos/LiveWatcher.xcodeproj -scheme 'Live Watcher' \
+  -destination platform=macOS test
+```
+
+以下 B 站接口冒烟检查需要联网。
+
+```sh
+xcrun swiftc macos/Shared/Station.swift macos/Shared/Bilibili.swift \
+  macos/Tests/BilibiliSmoke.swift -o /tmp/livewatcher-smoke-test
+/tmp/livewatcher-smoke-test
+```

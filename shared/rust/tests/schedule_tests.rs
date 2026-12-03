@@ -1,4 +1,4 @@
-//! Ported from the macOS suite: Tests/ScheduleTests.swift.
+//! Ported from the macOS suite: macos/Tests/ScheduleTests.swift.
 
 use std::str::FromStr;
 

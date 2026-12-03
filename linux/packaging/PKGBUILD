@@ -1,19 +1,14 @@
 # Maintainer: Live Watcher contributors <https://github.com/GuZhengSVT/Live-Watcher>
 #
 # 本地打包说明（tarball 模式，不依赖上游发布压缩包）：
-#   packaging/make-source.sh 会先把 rust/ 源码树打包为
+#   linux/packaging/make-source.sh 会先把 Rust 工作区和 Linux 打包文件打包为
 #   live-watcher-$pkgver.tar.gz，放在本文件所在目录，然后（可选）调用
 #   makepkg。tarball 内部只有一个顶层目录 live-watcher-rs/，因此 build()
 #   和 check() 都以它为工作目录。
 #
-#   首次打包（在 rust/packaging/ 下）：
+#   首次打包（在 linux/packaging/ 下）：
 #       ./make-source.sh            # 生成 tarball 并执行 makepkg --force --cleanbuild
 #       ./make-source.sh --no-build # 只生成 tarball
-#
-#   也可以手动执行：
-#       tar -C .. --exclude=./target --exclude=./.cargo-home \
-#           -czf "live-watcher-$pkgver.tar.gz" ...   # 见 make-source.sh
-#       makepkg --force --cleanbuild
 #
 #   sha256sums 使用 SKIP 仅适用于本地自建源码包：tarball 不对外分发，
 #   每次由 make-source.sh 重新生成。若改为从网络获取源码，必须填写真实校验和。
@@ -80,7 +75,7 @@ prepare() {
 build() {
   cd "$srcdir/live-watcher-rs"
   export CARGO_HOME="${CARGO_HOME:-$srcdir/.cargo-home}"
-  cargo build --release --frozen
+  cargo build -p live-watcher --release --frozen
 }
 
 check() {
@@ -94,12 +89,12 @@ package() {
 
   install -Dm755 "${CARGO_TARGET_DIR:-target}/release/live-watcher" "$pkgdir/usr/bin/live-watcher"
 
-  install -Dm644 packaging/live-watcher.desktop \
+  install -Dm644 linux/packaging/live-watcher.desktop \
     "$pkgdir/usr/share/applications/live-watcher.desktop"
 
-  install -Dm644 packaging/live-watcher.svg \
+  install -Dm644 linux/packaging/live-watcher.svg \
     "$pkgdir/usr/share/icons/hicolor/scalable/apps/live-watcher.svg"
-  install -Dm644 packaging/live-watcher.png \
+  install -Dm644 linux/packaging/live-watcher.png \
     "$pkgdir/usr/share/icons/hicolor/256x256/apps/live-watcher.png"
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
@@ -108,5 +103,5 @@ package() {
       "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.md"
   fi
 
-  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 linux/README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

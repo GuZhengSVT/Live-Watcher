@@ -1,4 +1,4 @@
-//! Domain model ported from Shared/Station.swift.
+//! Domain model ported from macos/Shared/Station.swift.
 //!
 //! The on-disk JSON keeps the same shape as the macOS app (snake_case room
 //! fields, camelCase settings, Swift reference-date timestamps) so an existing

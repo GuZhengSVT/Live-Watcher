@@ -17,7 +17,7 @@ internal fun useDark(appearance: Appearance): Boolean = when (appearance.mode) {
     else -> isSystemInDarkTheme()
 }
 
-// Keep the seven base colors in step with Shared/Palette.swift.
+// Keep the seven base colors in step with macos/Shared/Palette.swift.
 private data class Palette(
     val page: Int, val text: Int, val secondary: Int, val card: Int, val line: Int, val accent: Int, val onAccent: Int,
 )

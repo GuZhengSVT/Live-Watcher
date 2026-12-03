@@ -56,10 +56,16 @@ val sdkPath = localProperties.getProperty("sdk.dir")
 
 androidComponents.onVariants { variant ->
     val profile = if (variant.buildType == "release") "release" else "debug"
-    val rustDir = rootProject.layout.projectDirectory.dir("../rust")
+    val workspaceDir = rootProject.layout.projectDirectory.dir("..")
     val rustLibraries = tasks.register<BuildRust>("build${variant.name.replaceFirstChar { it.uppercase() }}Rust") {
-        sourceDirectory.set(rustDir)
-        sourceFiles.from(rustDir.file("Cargo.toml"), rustDir.file("Cargo.lock"), rustDir.dir("crates/livewatcher-core"), rustDir.dir("crates/livewatcher-android"))
+        sourceDirectory.set(workspaceDir)
+        sourceFiles.from(
+            workspaceDir.file("Cargo.toml"),
+            workspaceDir.file("Cargo.lock"),
+            workspaceDir.file("linux/Cargo.toml"),
+            workspaceDir.dir("shared/rust"),
+            workspaceDir.dir("android/native"),
+        )
         sdkDirectory.set(sdkPath ?: "")
         ndkVersion.set(ndkRelease)
         cargoProfile.set(profile)

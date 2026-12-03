@@ -7,9 +7,9 @@ build/
 dist/
 .cargo-home/
 .probe/
-rust/packaging/src/
-rust/packaging/pkg/
-rust/packaging/*.tar.gz
-rust/packaging/*.pkg.tar.*
-rust/packaging/.source-stage/
-rust/packaging/.source-stage.*/
+/target/
+/linux/packaging/src/
+/linux/packaging/pkg/
+/linux/packaging/*.tar.gz
+/linux/packaging/*.pkg.tar.*
+/linux/packaging/.source-stage.*/

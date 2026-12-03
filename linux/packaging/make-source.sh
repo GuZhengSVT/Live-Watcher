@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # make-source.sh — 生成 live-watcher 的本地源码包，并按需调用 makepkg。
 #
-# 用法（在 rust/packaging/ 目录下执行）：
+# 用法（在 linux/packaging/ 目录下执行）：
 #   ./make-source.sh              生成 tarball，然后运行 makepkg --force --cleanbuild
 #   ./make-source.sh --no-build   只生成 tarball，不构建
 #   ./make-source.sh --nocheck    生成并构建，跳过 check()
@@ -12,17 +12,16 @@
 #   live-watcher-rs-$pkgver.tar.gz    同一文件的别名（硬链接），便于辨认内容
 #   live-watcher-$pkgver-$pkgrel-*.pkg.tar.*  （执行构建时由 makepkg 生成）
 #
-# tarball 内只有一个顶层目录 live-watcher-rs/，包含 rust/ 源码树
-# （不含 target/、.cargo-home/、.git/ 和旧的 tarball），并从仓库根目录
-# 复制 LICENSE 与 THIRD-PARTY-NOTICES.md，供 package() 安装。
+# tarball 内只有一个顶层目录 live-watcher-rs/，包含 Cargo 工作区、
+# Linux 应用和打包文件、共享 Rust 核心及工作区成员 Android JNI。
+# 根目录的许可证和第三方声明随源码包分发，供 package() 安装。
 #
 # 注意：sha256sums 使用 SKIP，因此这些 tarball 只适合本地打包，不对外分发。
 
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-rust_dir="$(cd -- "$script_dir/.." && pwd)"
-repo_root="$(cd -- "$rust_dir/.." && pwd)"
+repo_root="$(cd -- "$script_dir/../.." && pwd)"
 
 die() {
   printf 'make-source.sh: %s\n' "$*" >&2
@@ -31,8 +30,14 @@ die() {
 
 pkgver="$(sed -n 's/^pkgver=//p' "$script_dir/PKGBUILD" | head -n 1)"
 [[ -n "$pkgver" ]] || die "无法从 PKGBUILD 读取 pkgver"
-[[ -f "$rust_dir/Cargo.toml" && -f "$rust_dir/Cargo.lock" ]] \
-  || die "在 $rust_dir 找不到 Cargo.toml/Cargo.lock"
+[[ -f "$repo_root/Cargo.toml" && -f "$repo_root/Cargo.lock" ]] \
+  || die "在 $repo_root 找不到 Cargo.toml/Cargo.lock"
+[[ -f "$repo_root/LICENSE" ]] || die "缺少 $repo_root/LICENSE，package() 无法安装许可证"
+
+licenses=(LICENSE)
+if [[ -f "$repo_root/THIRD-PARTY-NOTICES.md" ]]; then
+  licenses+=(THIRD-PARTY-NOTICES.md)
+fi
 
 build=1
 makepkg_args=()
@@ -55,35 +60,17 @@ trap cleanup EXIT
 printf '==> 准备源码暂存目录 %s\n' "$stage"
 mkdir -p "$stage/live-watcher-rs"
 
-# 复制 rust/ 源码树，排除构建缓存与打包产物；顶层目录重命名为 live-watcher-rs。
-tar -C "$rust_dir" \
-  --exclude='./target' \
-  --exclude='./.cargo-home' \
-  --exclude='./.git' \
-  --exclude='./packaging/.source-stage' \
-  --exclude='./packaging/.source-stage.*' \
-  --exclude='./packaging/src' \
-  --exclude='./packaging/pkg' \
-  --exclude='./packaging/.cargo-home' \
-  --exclude='./packaging/.build-cargo-home' \
-  --exclude='./packaging/*.tar.gz' \
-  --exclude='./packaging/*.pkg.tar.*' \
-  -cf - . | tar -C "$stage/live-watcher-rs" -xf -
-
-# 许可证与第三方声明位于仓库根目录，随源码包一起分发。
-for extra in LICENSE THIRD-PARTY-NOTICES.md; do
-  if [[ -f "$repo_root/$extra" ]]; then
-    cp -- "$repo_root/$extra" "$stage/live-watcher-rs/$extra"
-  elif [[ "$extra" == LICENSE ]]; then
-    die "缺少 $repo_root/LICENSE，package() 无法安装许可证"
-  fi
-done
-
-# 移除复制过程中可能带入的旧产物（保险起见）。
-rm -f -- "$stage/live-watcher-rs/packaging/"*.tar.gz 2>/dev/null || true
+# 保留 Cargo 成员间的相对路径，只归档构建、测试和打包所需的源码。
+COPYFILE_DISABLE=1 tar -C "$repo_root" --exclude='.DS_Store' --exclude='._*' -cf - \
+  Cargo.toml Cargo.lock "${licenses[@]}" \
+  shared/rust android/native linux/Cargo.toml linux/README.md linux/src \
+  linux/packaging/PKGBUILD linux/packaging/make-source.sh linux/packaging/live-watcher.desktop \
+  linux/packaging/live-watcher.svg linux/packaging/live-watcher.png \
+  | tar -C "$stage/live-watcher-rs" -xf -
 
 printf '==> 生成 %s\n' "$(basename -- "$tarball")"
-tar -C "$stage" -czf "$tarball" live-watcher-rs
+COPYFILE_DISABLE=1 tar -C "$stage" -czf "$stage/${tarball##*/}" live-watcher-rs
+mv -f -- "$stage/${tarball##*/}" "$tarball"
 ln -f -- "$tarball" "$alias_tarball"
 
 printf '==> 源码包内容（顶层与关键文件）：\n'

@@ -1,4 +1,4 @@
-//! Network smoke test mirroring Tests/BilibiliSmoke.swift.
+//! Network smoke test mirroring macos/Tests/BilibiliSmoke.swift.
 //!
 //! Run explicitly:
 //!   CARGO_HOME="$PWD/.cargo-home" cargo test -p livewatcher-core --test bilibili_live -- --ignored

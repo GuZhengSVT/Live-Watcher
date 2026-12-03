@@ -1,4 +1,4 @@
-//! Ported from the macOS suite: Tests/StationTests.swift.
+//! Ported from the macOS suite: macos/Tests/StationTests.swift.
 //!
 //! The Swift suite builds rooms with a tiny factory; the Rust port keeps the
 //! same shape so the assertions below line up one by one with the macOS tests.

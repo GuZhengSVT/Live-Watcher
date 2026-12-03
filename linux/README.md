@@ -6,8 +6,8 @@ Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托
 **reqwest + rustls**。不需要登录 B 站，只读取公开接口。二进制名为
 `live-watcher`，版本 0.1.3，许可证 GPL-3.0-or-later。
 
-核心逻辑（主播模型、B 站公开接口、ICS 周表、配置读写、通知规则）位于
-`crates/livewatcher-core`，GUI 与托盘位于 `crates/live-watcher`。
+GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公开接口、ICS 周表、
+配置读写、通知规则）位于与 Android 共用的 [Rust 核心](../shared/rust/)。
 
 ## 安装
 
@@ -61,19 +61,17 @@ sudo pacman -U live-watcher-0.1.3-1-x86_64.pkg.tar.zst
 ## 构建
 
 需要 Rust 1.95 或更新与 Cargo。Arch 上安装 `rust` 与 `base-devel` 即可；
-运行依赖见下方「Arch 打包」。
+运行依赖见下方「Arch 打包」。以下构建命令以仓库根目录为工作目录。
 
 ```sh
-cd rust
-cargo build --release --locked
+cargo build -p live-watcher --release --locked
 ./target/release/live-watcher
 ```
 
 如果 `~/.cargo` 不可写（只读环境或 CI），把 Cargo 缓存指到可写位置：
 
 ```sh
-cd rust
-CARGO_HOME="$PWD/.cargo-home" cargo build --release --locked
+CARGO_HOME="$PWD/.cargo-home" cargo build -p live-watcher --release --locked
 ```
 
 ## 运行
@@ -133,7 +131,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 | `live-watcher.svg` / `live-watcher.png` | 八瓣星芒图标（#33664D，256×256） |
 
 ```sh
-cd rust/packaging
+cd linux/packaging
 ./make-source.sh            # 生成源码包并构建/测试/打包
 ./make-source.sh --no-build # 只生成源码包
 sudo pacman -U live-watcher-0.1.3-1-x86_64.pkg.tar.zst
@@ -155,8 +153,9 @@ PKGBUILD 使用 `options=(!lto)`：makepkg 默认的 lto 选项会向 CFLAGS/LDF
 
 ## 验证与测试
 
+以下验证命令以仓库根目录为工作目录。
+
 ```sh
-cd rust
 cargo test --workspace --locked
 cargo test -p livewatcher-core --test bilibili_live -- --ignored --nocapture  # 联网冒烟
 ./target/release/live-watcher --doctor  # 环境自检

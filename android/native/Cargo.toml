@@ -11,7 +11,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-livewatcher-core = { path = "../livewatcher-core" }
+livewatcher-core = { path = "../../shared/rust" }
 chrono.workspace = true
 chrono-tz.workspace = true
 serde.workspace = true

@@ -1,6 +1,6 @@
 //! Colors, fonts and system appearance for the Linux build.
 //!
-//! The five palettes and their exact colors are ported from Shared/Palette.swift.
+//! The five palettes and their exact colors are ported from macos/Shared/Palette.swift.
 
 use std::process::Command;
 use std::sync::Arc;

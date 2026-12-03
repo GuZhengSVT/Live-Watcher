@@ -12,7 +12,7 @@ name = "live-watcher"
 path = "src/main.rs"
 
 [dependencies]
-livewatcher-core = { path = "../livewatcher-core" }
+livewatcher-core = { path = "../shared/rust" }
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland", "x11"] }
 egui = "0.37"
 raw-window-handle = "0.6"

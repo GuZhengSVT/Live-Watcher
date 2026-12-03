@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Live Watcher 图标：八瓣星芒（aster），取自 macOS 版 Shared/Palette.swift 中的
+  Live Watcher 图标：八瓣星芒（aster），取自 macos/Shared/Palette.swift 中的
   Aster Shape。每个花瓣是一个圆角矩形，绕画布中心每 45° 旋转一次；
   花色使用奶绿配色的强调色 #33664D，背景透明。
 -->
