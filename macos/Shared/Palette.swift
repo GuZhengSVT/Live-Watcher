@@ -1,13 +1,5 @@
+import AppKit
 import SwiftUI
-
-enum Ink {
-    static let pine = Color(red: 0.078, green: 0.173, blue: 0.145)
-    static let paper = Color(red: 0.974, green: 0.973, blue: 0.950)
-    static let mint = Color(red: 0.806, green: 0.920, blue: 0.760)
-    static let soft = Color(red: 0.907, green: 0.927, blue: 0.875)
-    static let muted = Color(red: 0.345, green: 0.403, blue: 0.355)
-    static let line = pine.opacity(0.16)
-}
 
 private struct WatcherAppearanceKey: EnvironmentKey {
     static let defaultValue = Appearance()
@@ -20,52 +12,109 @@ extension EnvironmentValues {
     }
 }
 
+/// Text and controls use the system's semantic colors. A palette only supplies the accent
+/// and a faint canvas tint behind content, in the spirit of the reading themes in Apple Books.
 struct AppTheme {
-    let page: Color
-    let text: Color
-    let secondary: Color
-    let card: Color
-    let line: Color
     let accent: Color
-    let onAccent: Color
+    let canvas: Color
+    /// Grouped boxes on the canvas, like the sections of a grouped form.
+    let raised: Color
+    /// Hairline around raised content.
+    let hairline: Color
+    /// Shown in the palette picker.
+    let swatch: Color
 
     init(palette: AppearancePalette, scheme: ColorScheme) {
-        // Page, text, secondary text, card, border, accent, text on accent.
-        let colors: (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32)
-        switch (palette, scheme) {
-        case (.mint, .dark):   colors = (0x1B211E, 0xCDD6CF, 0xA3ADA6, 0x252D29, 0x39453E, 0x91AD9C, 0x18231C)
-        case (.mint, _):       colors = (0xEFF4E8, 0x192E25, 0x506358, 0xFAFCF7, 0xD3DECD, 0x33664D, 0xFFFFFF)
-        case (.white, .dark):  colors = (0x161719, 0xF7F7F7, 0xB2B3B7, 0x232426, 0x404146, 0xE8E8EA, 0x1D1E20)
-        case (.white, _):      colors = (0xFFFFFF, 0x1B1C1F, 0x595D64, 0xF8F9FB, 0xE0E3E8, 0x3F4652, 0xFFFFFF)
-        case (.black, .dark):  colors = (0x000000, 0xFFFFFF, 0xB5B5B5, 0x131313, 0x383838, 0xFFFFFF, 0x000000)
-        case (.black, _):      colors = (0xF0F0F0, 0x0B0B0B, 0x565656, 0xFAFAFA, 0xD6D6D6, 0x151515, 0xFFFFFF)
-        case (.claude, .dark): colors = (0x211E1B, 0xFAEEE0, 0xC4B5A5, 0x302823, 0x554438, 0xF0A682, 0x291B15)
-        case (.claude, _):     colors = (0xF5EFE6, 0x332920, 0x6D5E52, 0xFFF9F1, 0xE2D5C8, 0xA34B30, 0xFFFFFF)
-        case (.winter, .dark): colors = (0x1B2129, 0xCDD5DF, 0xA1ADBC, 0x252D38, 0x3A4655, 0x90A8BF, 0x19242F)
-        case (.winter, _):     colors = (0xECF4FC, 0x162A45, 0x4C6180, 0xF9FCFF, 0xCFDFEE, 0x2A5C8B, 0xFFFFFF)
+        let dark = scheme == .dark
+        raised = dark ? Color.white.opacity(0.07) : Color.white
+        hairline = Color.primary.opacity(dark ? 0.12 : 0.08)
+        switch palette {
+        case .mint:
+            accent = Self.color(dark ? 0x6CC495 : 0x2E7D57)
+            canvas = Self.color(dark ? 0x1C211E : 0xF3F7F1)
+            swatch = Self.color(0x4FA176)
+        case .white:
+            accent = .accentColor
+            canvas = Color(nsColor: .textBackgroundColor)
+            swatch = .white
+        case .black:
+            // Graphite in dark mode keeps white labels on prominent controls legible.
+            accent = Self.color(dark ? 0x8E8E93 : 0x1D1D1F)
+            canvas = Self.color(dark ? 0x000000 : 0xF5F5F7)
+            swatch = Self.color(0x1D1D1F)
+        case .claude:
+            accent = Self.color(dark ? 0xE38B68 : 0xBF5A36)
+            canvas = Self.color(dark ? 0x23201D : 0xF8F5EF)
+            swatch = Self.color(0xD97757)
+        case .winter:
+            accent = Self.color(dark ? 0x7DB0E6 : 0x2E6CAD)
+            canvas = Self.color(dark ? 0x1B1F26 : 0xF2F6FB)
+            swatch = Self.color(0x4A86C5)
         }
-        (page, text, secondary, card, line, accent, onAccent) = (
-            Self.color(colors.0), Self.color(colors.1), Self.color(colors.2), Self.color(colors.3),
-            Self.color(colors.4), Self.color(colors.5), Self.color(colors.6)
-        )
     }
 
-    private static func color(_ hex: UInt32) -> Color {
+    /// Color used for live indicators, matching the "LIVE" badge in Apple TV.
+    static let live = Color(nsColor: .systemRed)
+
+    static func color(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 255) / 255,
               green: Double((hex >> 8) & 255) / 255,
               blue: Double(hex & 255) / 255)
     }
 }
 
-struct Aster: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = min(rect.width, rect.height)
-        var path = Path()
-        for i in 0..<8 {
-            let leaf = Path(roundedRect: CGRect(x: -s * 0.086, y: -s * 0.49, width: s * 0.172, height: s * 0.42), cornerRadius: s * 0.08)
-            let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: .pi * CGFloat(i) / 4)
-            path.addPath(leaf, transform: transform)
+extension AppearancePalette {
+    var title: String {
+        switch self {
+        case .mint: "奶绿"
+        case .white: "纯白"
+        case .black: "纯黑"
+        case .claude: "Claude"
+        case .winter: "冬季"
         }
-        return path
+    }
+}
+
+/// Text styles that follow the user's base font size. Offsets mirror the macOS type ramp around a 13 pt body.
+enum ScaledStyle {
+    case largeTitle, title, title2, title3, headline, body, callout, subheadline, footnote
+
+    func size(base: Double) -> CGFloat {
+        let offset: Double = switch self {
+        case .largeTitle: 13
+        case .title: 8
+        case .title2: 4
+        case .title3: 2
+        case .headline, .body: 0
+        case .callout: -1
+        case .subheadline: -2
+        case .footnote: -3
+        }
+        return CGFloat(max(9, base + offset))
+    }
+
+    var weight: Font.Weight {
+        switch self {
+        case .largeTitle, .title, .title2: .bold
+        case .headline: .semibold
+        default: .regular
+        }
+    }
+}
+
+private struct ScaledFont: ViewModifier {
+    @Environment(\.watcherAppearance) private var appearance
+    let style: ScaledStyle
+    let weight: Font.Weight?
+    let design: Font.Design
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: style.size(base: appearance.fontSize), weight: weight ?? style.weight, design: design))
+    }
+}
+
+extension View {
+    func scaledFont(_ style: ScaledStyle, weight: Font.Weight? = nil, design: Font.Design = .default) -> some View {
+        modifier(ScaledFont(style: style, weight: weight, design: design))
     }
 }

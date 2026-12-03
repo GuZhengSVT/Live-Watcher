@@ -5,7 +5,7 @@
 //! open settings, quit.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use ksni::menu::StandardItem;
@@ -182,27 +182,36 @@ impl TrayHandle {
     }
 }
 
+const APP_ICON_PNG: &[u8] = include_bytes!("../packaging/live-watcher.png");
+
+fn app_icon_image() -> Option<&'static image::DynamicImage> {
+    static CACHE: OnceLock<Option<image::DynamicImage>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            image::load_from_memory_with_format(APP_ICON_PNG, image::ImageFormat::Png).ok()
+        })
+        .as_ref()
+}
+
+fn resized_rgba(size: u32) -> Option<image::RgbaImage> {
+    let base = app_icon_image()?;
+    if base.width() == size && base.height() == size {
+        Some(base.to_rgba8())
+    } else {
+        Some(
+            base.resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+                .to_rgba8(),
+        )
+    }
+}
+
 fn icon_pixmap(size: u32) -> Option<Icon> {
+    let rgba = resized_rgba(size)?;
     let mut data = Vec::with_capacity((size * size * 4) as usize);
-    const SAMPLES: u32 = 3;
-    for y in 0..size {
-        for x in 0..size {
-            let mut covered = 0u32;
-            for sy in 0..SAMPLES {
-                for sx in 0..SAMPLES {
-                    let fx = (x as f64 + (sx as f64 + 0.5) / SAMPLES as f64) / size as f64 - 0.5;
-                    let fy = (y as f64 + (sy as f64 + 0.5) / SAMPLES as f64) / size as f64 - 0.5;
-                    if inside_aster(fx, fy) {
-                        covered += 1;
-                    }
-                }
-            }
-            // ARGB32, network byte order.
-            data.push(((covered * 255) / (SAMPLES * SAMPLES)) as u8);
-            data.push(0x33);
-            data.push(0x66);
-            data.push(0x4D);
-        }
+    for pixel in rgba.pixels() {
+        let [r, g, b, a] = pixel.0;
+        // ARGB32, network byte order.
+        data.extend_from_slice(&[a, r, g, b]);
     }
     Some(Icon {
         width: size as i32,
@@ -211,42 +220,11 @@ fn icon_pixmap(size: u32) -> Option<Icon> {
     })
 }
 
-fn inside_aster(x: f64, y: f64) -> bool {
-    if x * x + y * y <= 0.085 * 0.085 {
-        return true;
-    }
-    for index in 0..8 {
-        let angle = std::f64::consts::PI * index as f64 / 4.0;
-        let (sin, cos) = angle.sin_cos();
-        let rx = x * cos + y * sin;
-        let ry = -x * sin + y * cos;
-        if rx.abs() <= 0.086 && (-0.49..=-0.07).contains(&ry) {
-            return true;
-        }
-    }
-    false
-}
-
 /// RGBA icon used for the window/task switcher.
 pub fn window_icon(size: u32) -> egui::IconData {
-    let mut rgba = Vec::with_capacity((size * size * 4) as usize);
-    const SAMPLES: u32 = 2;
-    for y in 0..size {
-        for x in 0..size {
-            let mut covered = 0u32;
-            for sy in 0..SAMPLES {
-                for sx in 0..SAMPLES {
-                    let fx = (x as f64 + (sx as f64 + 0.5) / SAMPLES as f64) / size as f64 - 0.5;
-                    let fy = (y as f64 + (sy as f64 + 0.5) / SAMPLES as f64) / size as f64 - 0.5;
-                    if inside_aster(fx, fy) {
-                        covered += 1;
-                    }
-                }
-            }
-            let alpha = ((covered * 255) / (SAMPLES * SAMPLES)) as u8;
-            rgba.extend_from_slice(&[0x33, 0x66, 0x4D, alpha]);
-        }
-    }
+    let rgba = resized_rgba(size)
+        .map(image::RgbaImage::into_raw)
+        .unwrap_or_else(|| vec![0; (size * size * 4) as usize]);
     egui::IconData {
         rgba,
         width: size,

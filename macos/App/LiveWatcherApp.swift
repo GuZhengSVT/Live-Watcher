@@ -23,9 +23,9 @@ struct LiveWatcherApp: App {
                     if let room = RoomRoute.destination(for: url) { NSWorkspace.shared.open(room) }
                 }
         }
-        .defaultSize(width: 900, height: 670)
+        .defaultSize(width: 1040, height: 700)
         .windowResizability(.contentMinSize)
-        .windowToolbarStyle(.unifiedCompact)
+        .windowToolbarStyle(.unified)
         Settings {
             SettingsPanel(monitor: monitor)
                 .environmentObject(schedules)
@@ -33,13 +33,18 @@ struct LiveWatcherApp: App {
         }
         MenuBarExtra {
             Button("打开 Live Watcher") { openWindow(id: "station"); NSApp.activate(ignoringOtherApps: true) }
+            Divider()
             if !monitor.station.live.isEmpty {
-                Divider()
+                Text("正在直播（\(monitor.station.live.count)）")
                 ForEach(monitor.station.live) { channel in
-                    Button(channel.room.displayName + " · " + channel.room.displayTitle) { NSWorkspace.shared.open(channel.room.webURL) }
+                    Button(channel.room.displayName + " · " + channel.room.displayTitle) {
+                        NSWorkspace.shared.open(channel.room.webURL)
+                    }
                 }
+                Divider()
             }
-            Button("立即检测") { Task { await monitor.refresh() } }.disabled(monitor.station.channels.isEmpty)
+            Button("立即检测") { Task { await monitor.refresh() } }
+                .disabled(monitor.station.channels.isEmpty || monitor.refreshing)
             SettingsLink { Text("设置…") }
             Divider()
             Button("退出 Live Watcher") { NSApp.terminate(nil) }

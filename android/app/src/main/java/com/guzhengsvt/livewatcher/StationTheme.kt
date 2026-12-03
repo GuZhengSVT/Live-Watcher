@@ -3,6 +3,8 @@ package com.guzhengsvt.livewatcher
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -17,60 +19,206 @@ internal fun useDark(appearance: Appearance): Boolean = when (appearance.mode) {
     else -> isSystemInDarkTheme()
 }
 
-// Keep the seven base colors in step with macos/Shared/Palette.swift.
-private data class Palette(
-    val page: Int, val text: Int, val secondary: Int, val card: Int, val line: Int, val accent: Int, val onAccent: Int,
+internal enum class StationPalette(val key: String, val label: String) {
+    Mint("mint", "奶绿"),
+    White("white", "纯白"),
+    Black("black", "纯黑"),
+    Claude("claude", "Claude"),
+    Winter("winter", "冬季");
+
+    val swatch: Color
+        get() = when (this) {
+            Mint -> rgb(0x4FA176)
+            White -> Color.White
+            Black -> rgb(0x1D1D1F)
+            Claude -> rgb(0xD97757)
+            Winter -> rgb(0x4A86C5)
+        }
+
+    companion object {
+        fun fromKey(key: String): StationPalette = entries.firstOrNull { it.key == key } ?: Mint
+    }
+}
+
+@Immutable
+internal data class StationColors(
+    val accent: Color,
+    val onAccent: Color,
+    val canvas: Color,
+    val raised: Color,
+    val control: Color,
+    val hairline: Color,
+    val divider: Color,
+    val primaryText: Color,
+    val secondaryText: Color,
+    val tertiaryText: Color,
+    val live: Color,
+    val warning: Color,
+    val destructive: Color,
+    val isDark: Boolean,
 )
 
-private fun palette(name: String, dark: Boolean): Palette = when (name) {
-    "white" -> if (dark) Palette(0x161719, 0xF7F7F7, 0xB2B3B7, 0x232426, 0x404146, 0xE8E8EA, 0x1D1E20)
-        else Palette(0xFFFFFF, 0x1B1C1F, 0x595D64, 0xF8F9FB, 0xE0E3E8, 0x3F4652, 0xFFFFFF)
-    "black" -> if (dark) Palette(0x000000, 0xFFFFFF, 0xB5B5B5, 0x131313, 0x383838, 0xFFFFFF, 0x000000)
-        else Palette(0xF0F0F0, 0x0B0B0B, 0x565656, 0xFAFAFA, 0xD6D6D6, 0x151515, 0xFFFFFF)
-    "claude" -> if (dark) Palette(0x211E1B, 0xFAEEE0, 0xC4B5A5, 0x302823, 0x554438, 0xF0A682, 0x291B15)
-        else Palette(0xF5EFE6, 0x332920, 0x6D5E52, 0xFFF9F1, 0xE2D5C8, 0xA34B30, 0xFFFFFF)
-    "winter" -> if (dark) Palette(0x1B2129, 0xCDD5DF, 0xA1ADBC, 0x252D38, 0x3A4655, 0x90A8BF, 0x19242F)
-        else Palette(0xECF4FC, 0x162A45, 0x4C6180, 0xF9FCFF, 0xCFDFEE, 0x2A5C8B, 0xFFFFFF)
-    else -> if (dark) Palette(0x1B211E, 0xCDD6CF, 0xA3ADA6, 0x252D29, 0x39453E, 0x91AD9C, 0x18231C)
-        else Palette(0xEFF4E8, 0x192E25, 0x506358, 0xFAFCF7, 0xD3DECD, 0x33664D, 0xFFFFFF)
-}
+internal val LocalStationColors = staticCompositionLocalOf { stationColors(StationPalette.Mint, dark = false) }
 
 private fun rgb(hex: Int) = Color(hex or 0xFF000000.toInt())
 
+internal fun stationColors(palette: StationPalette, dark: Boolean): StationColors {
+    val accent = when (palette) {
+        StationPalette.Mint -> rgb(if (dark) 0x6CC495 else 0x2E7D57)
+        StationPalette.White -> rgb(if (dark) 0x0A84FF else 0x007AFF)
+        StationPalette.Black -> rgb(if (dark) 0x8E8E93 else 0x1D1D1F)
+        StationPalette.Claude -> rgb(if (dark) 0xE38B68 else 0xBF5A36)
+        StationPalette.Winter -> rgb(if (dark) 0x7DB0E6 else 0x2E6CAD)
+    }
+    val onAccent = when {
+        dark && palette == StationPalette.Mint -> rgb(0x0D2016)
+        dark && palette == StationPalette.Claude -> rgb(0x261108)
+        dark && palette == StationPalette.Winter -> rgb(0x0D1B2A)
+        else -> Color.White
+    }
+    val canvas = when (palette) {
+        StationPalette.Mint -> rgb(if (dark) 0x1C211E else 0xF3F7F1)
+        StationPalette.White -> rgb(if (dark) 0x141416 else 0xFFFFFF)
+        StationPalette.Black -> rgb(if (dark) 0x000000 else 0xF5F5F7)
+        StationPalette.Claude -> rgb(if (dark) 0x23201D else 0xF8F5EF)
+        StationPalette.Winter -> rgb(if (dark) 0x1B1F26 else 0xF2F6FB)
+    }
+    val raised = if (dark) {
+        when (palette) {
+            StationPalette.White -> rgb(0x202024)
+            StationPalette.Black -> rgb(0x161618)
+            else -> lerp(canvas, Color.White, 0.075f)
+        }
+    } else {
+        if (palette == StationPalette.White) rgb(0xF5F5F7) else Color.White
+    }
+    val primaryText = rgb(if (dark) 0xF5F5F7 else 0x1C1C1E)
+    val secondaryText = rgb(if (dark) 0x98989D else 0x6C6C70)
+    val tertiaryText = rgb(if (dark) 0x636366 else 0x8E8E93)
+    val hairline = if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.08f)
+    val divider = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
+    val control = if (dark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.055f)
+    val live = rgb(if (dark) 0xFF453A else 0xFF3B30)
+    val warning = rgb(if (dark) 0xFF9F0A else 0xFF9500)
+    return StationColors(
+        accent = accent,
+        onAccent = onAccent,
+        canvas = canvas,
+        raised = raised,
+        control = control,
+        hairline = hairline,
+        divider = divider,
+        primaryText = primaryText,
+        secondaryText = secondaryText,
+        tertiaryText = tertiaryText,
+        live = live,
+        warning = warning,
+        destructive = live,
+        isDark = dark,
+    )
+}
+
+internal fun scheduleSourceColor(sourceId: String, dark: Boolean): Color {
+    val lightColors = intArrayOf(
+        0x007AFF, // Blue
+        0xAF52DE, // Purple
+        0xFF2D55, // Pink
+        0xFF9500, // Orange
+        0x30B0C7, // Teal
+        0x34C759, // Green
+        0x5856D6, // Indigo
+        0x32ADE6, // Cyan
+        0xA2845E, // Brown
+        0x00C7BE, // Mint
+    )
+    val darkColors = intArrayOf(
+        0x0A84FF,
+        0xBF5AF2,
+        0xFF375F,
+        0xFF9F0A,
+        0x40CBE0,
+        0x30D158,
+        0x5E5CE6,
+        0x64D2FF,
+        0xAC8E68,
+        0x63E6E2,
+    )
+    var hash = 5381u
+    for (byte in sourceId.encodeToByteArray()) {
+        hash = hash * 33u + (byte.toUInt() and 0xFFu)
+    }
+    val index = (hash % lightColors.size.toUInt()).toInt()
+    return rgb(if (dark) darkColors[index] else lightColors[index])
+}
+
 @Composable
 internal fun StationTheme(dark: Boolean, palette: String, content: @Composable () -> Unit) {
-    val theme = palette(palette, dark)
-    val page = rgb(theme.page)
-    val text = rgb(theme.text)
-    val muted = rgb(theme.secondary)
-    val card = rgb(theme.card)
-    val line = rgb(theme.line)
-    val accent = rgb(theme.accent)
-    val onAccent = rgb(theme.onAccent)
-    val control = lerp(card, line, .57f)
-    val disabledText = lerp(muted, card, .34f)
+    val paletteEnum = StationPalette.fromKey(palette)
+    val sc = stationColors(paletteEnum, dark)
+    val solidControl = lerp(sc.raised, sc.primaryText, if (dark) 0.12f else 0.07f)
+    val solidHighest = lerp(sc.raised, sc.primaryText, if (dark) 0.18f else 0.12f)
+    val solidLine = lerp(sc.raised, sc.primaryText, if (dark) 0.14f else 0.09f)
+    val disabledBg = lerp(sc.raised, sc.primaryText, if (dark) 0.08f else 0.05f)
+    val disabledFg = sc.tertiaryText
     val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = accent, primaryVariant = accent, onPrimary = onAccent, onPrimaryVariant = onAccent,
-        primaryContainer = accent, onPrimaryContainer = onAccent,
-        disabledPrimary = control, disabledOnPrimary = disabledText, disabledPrimaryButton = control,
-        disabledOnPrimaryButton = disabledText, disabledPrimarySlider = line,
-        secondary = line, onSecondary = card, secondaryVariant = control, onSecondaryVariant = text,
-        disabledSecondary = control, disabledOnSecondary = line,
-        disabledSecondaryVariant = control, disabledOnSecondaryVariant = disabledText,
-        secondaryContainer = control, onSecondaryContainer = muted,
-        secondaryContainerVariant = line, onSecondaryContainerVariant = muted,
-        tertiaryContainer = lerp(card, accent, .13f), onTertiaryContainer = accent,
-        tertiaryContainerVariant = lerp(card, accent, .09f),
-        background = page, onBackground = text, onBackgroundVariant = muted,
-        surface = card, onSurface = text, surfaceVariant = control, onSurfaceSecondary = muted,
-        onSurfaceVariantSummary = muted, onSurfaceVariantActions = muted, disabledOnSurface = disabledText,
-        surfaceContainer = card, onSurfaceContainer = text, onSurfaceContainerVariant = muted,
-        surfaceContainerHigh = control, onSurfaceContainerHigh = muted,
-        surfaceContainerHighest = line, onSurfaceContainerHighest = text,
-        outline = line, dividerLine = line,
-        sliderBackground = line, sliderKeyPoint = muted.copy(alpha = .35f), sliderKeyPointForeground = onAccent,
+        primary = sc.accent,
+        primaryVariant = sc.accent,
+        onPrimary = sc.onAccent,
+        onPrimaryVariant = sc.onAccent,
+        primaryContainer = sc.accent,
+        onPrimaryContainer = sc.onAccent,
+        disabledPrimary = disabledBg,
+        disabledOnPrimary = disabledFg,
+        disabledPrimaryButton = disabledBg,
+        disabledOnPrimaryButton = disabledFg,
+        disabledPrimarySlider = solidHighest,
+        secondary = solidHighest,
+        onSecondary = sc.primaryText,
+        secondaryVariant = solidControl,
+        onSecondaryVariant = sc.primaryText,
+        disabledSecondary = disabledBg,
+        disabledOnSecondary = disabledFg,
+        disabledSecondaryVariant = disabledBg,
+        disabledOnSecondaryVariant = disabledFg,
+        secondaryContainer = solidControl,
+        onSecondaryContainer = sc.secondaryText,
+        secondaryContainerVariant = solidHighest,
+        onSecondaryContainerVariant = sc.secondaryText,
+        tertiaryContainer = lerp(sc.raised, sc.accent, 0.12f),
+        onTertiaryContainer = sc.accent,
+        tertiaryContainerVariant = lerp(sc.raised, sc.accent, 0.08f),
+        background = sc.canvas,
+        onBackground = sc.primaryText,
+        onBackgroundVariant = sc.secondaryText,
+        surface = sc.raised,
+        onSurface = sc.primaryText,
+        surfaceVariant = solidControl,
+        onSurfaceSecondary = sc.secondaryText,
+        onSurfaceVariantSummary = sc.secondaryText,
+        onSurfaceVariantActions = sc.secondaryText,
+        disabledOnSurface = disabledFg,
+        surfaceContainer = sc.raised,
+        onSurfaceContainer = sc.primaryText,
+        onSurfaceContainerVariant = sc.secondaryText,
+        surfaceContainerHigh = solidControl,
+        onSurfaceContainerHigh = sc.secondaryText,
+        surfaceContainerHighest = solidHighest,
+        onSurfaceContainerHighest = sc.primaryText,
+        outline = solidLine,
+        dividerLine = sc.divider,
+        sliderBackground = solidHighest,
+        sliderKeyPoint = sc.secondaryText.copy(alpha = 0.35f),
+        sliderKeyPointForeground = sc.onAccent,
+        error = sc.destructive,
+        onError = Color.White,
+        errorContainer = lerp(sc.raised, sc.destructive, 0.14f),
+        onErrorContainer = sc.destructive,
     )
     MiuixTheme(colors = colors) {
-        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        CompositionLocalProvider(
+            LocalStationColors provides sc,
+            LocalContentColor provides sc.primaryText,
+            content = content,
+        )
     }
 }

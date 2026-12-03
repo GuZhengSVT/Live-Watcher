@@ -153,7 +153,7 @@ struct StationProvider: TimelineProvider {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 96
+            kCGImageSourceThumbnailMaxPixelSize: 120
         ] as CFDictionary)
     }
 }
@@ -161,135 +161,234 @@ struct StationProvider: TimelineProvider {
 struct StationWidgetView: View {
     let entry: StationEntry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var colorScheme
 
     private var small: Bool { family == .systemSmall }
     private var large: Bool { family == .systemLarge }
-    private var dark: Bool { colorScheme == .dark }
-    private var surface: Color { dark ? .black : .white }
-    private var ink: Color { dark ? Color(red: 0.85, green: 0.95, blue: 0.81) : .black }
-    private var muted: Color { ink.opacity(0.65) }
-    private var signal: Color { dark ? ink : Color(red: 0.21, green: 0.41, blue: 0.25) }
+    private var page: WidgetLivePage { entry.page }
 
     var body: some View {
-        let page = entry.page
-        VStack(alignment: .leading, spacing: large ? 11 : small ? 4 : 6) {
-            HStack(spacing: 6) {
-                Aster().fill(ink).frame(width: small ? 15 : 19, height: small ? 15 : 19)
-                Text("Live Watcher").font(.custom("Georgia-BoldItalic", size: small ? 17 : 21))
-                    .lineLimit(1).minimumScaleFactor(0.75)
+        VStack(alignment: .leading, spacing: small ? 8 : 10) {
+            header
+            if page.channels.isEmpty {
+                emptyState
+            } else if small, let first = page.channels.first {
+                compactChannel(first)
+            } else if !large, page.channels.count == 1, let single = page.channels.first {
+                Link(destination: single.room.widgetURL) {
+                    featuredMediumChannel(single)
+                }
+                .buttonStyle(.plain)
                 Spacer(minLength: 0)
-                if !small {
-                    Text("\(page.liveCount) 场直播").font(.system(size: 13, weight: .semibold)).foregroundStyle(muted)
-                    if page.pageCount > 1 { pager }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(ink.opacity(0.18)).frame(height: 1)
-            if let first = page.channels.first {
-                if small {
-                    compactChannel(first)
-                } else {
-                    ForEach(page.channels) { channel in
-                        Link(destination: channel.room.widgetURL) { channelRow(channel) }
-                    }
-                }
             } else {
-                Spacer(minLength: 0)
-                Text(entry.error ?? "暂无正在直播的 UP 主").font(.system(size: 16, weight: .bold))
-                Text("点按打开 Live Watcher").font(.system(size: 12)).foregroundStyle(muted)
-            }
-            if small && page.pageCount > 1 {
-                pager.frame(maxWidth: .infinity, alignment: .trailing)
-            } else if !large || page.channels.isEmpty {
-                Spacer(minLength: 0)
+                channelList
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .foregroundStyle(ink)
-        .containerBackground(for: .widget) { surface }
+        .containerBackground(.background, for: .widget)
         .widgetURL(small ? page.channels.first?.room.widgetURL : nil)
     }
 
+    private var header: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "dot.radiowaves.left.and.right")
+                .font(.system(size: small ? 11 : 12, weight: .bold))
+                .foregroundStyle(page.channels.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(AppTheme.live))
+                .widgetAccentable()
+            Text(page.channels.isEmpty ? "Live Watcher" : (small ? "直播" : "正在直播"))
+                .font(.system(size: small ? 12 : 13, weight: .semibold))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if !small && !page.channels.isEmpty {
+                Text("\(page.liveCount) 场")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            if page.pageCount > 1 {
+                pager
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            Image(systemName: "dot.radiowaves.left.and.right")
+                .font(.system(size: small ? 20 : 24, weight: .light))
+                .foregroundStyle(.tertiary)
+                .padding(.bottom, 2)
+            Text(entry.error ?? (small ? "暂无直播" : "当前没有直播"))
+                .font(.system(size: small ? 14 : 15, weight: .semibold))
+            Text("点按打开 Live Watcher")
+                .font(.system(size: small ? 11 : 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var channelList: some View {
+        VStack(alignment: .leading, spacing: large ? 8 : 7) {
+            ForEach(Array(page.channels.enumerated()), id: \.element.id) { index, channel in
+                if index > 0 {
+                    Divider().opacity(0.45)
+                }
+                Link(destination: channel.room.widgetURL) {
+                    channelRow(channel)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
     private var pager: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 1) {
             pageButton(previous: true)
-            Text("\(entry.page.index + 1)/\(entry.page.pageCount)")
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
-                .foregroundStyle(muted)
-                .accessibilityLabel("第 \(entry.page.index + 1) 页，共 \(entry.page.pageCount) 页")
+            Text("\(page.index + 1)/\(page.pageCount)")
+                .font(.system(size: 11, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("第 \(page.index + 1) 页，共 \(page.pageCount) 页")
             pageButton(previous: false)
         }
         .fixedSize()
     }
 
     private func pageButton(previous: Bool) -> some View {
-        let target = entry.page.index + (previous ? -1 : 1)
-        let enabled = (0..<entry.page.pageCount).contains(target)
+        let target = page.index + (previous ? -1 : 1)
+        let enabled = (0..<page.pageCount).contains(target)
         return Button(intent: ChangeLiveWidgetPage(size: family.pageSize, page: target)) {
             Image(systemName: previous ? "chevron.backward" : "chevron.forward")
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: 22, height: 20)
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 18, height: 18)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(enabled ? ink : ink.opacity(0.3))
+        .foregroundStyle(enabled ? Color.primary : Color.primary.opacity(0.25))
         .disabled(!enabled)
         .accessibilityLabel(previous ? Text("上一页") : Text("下一页"))
     }
 
     @ViewBuilder
     private func compactChannel(_ channel: Channel) -> some View {
-        HStack(spacing: 7) {
-            avatar(channel, size: 32)
+        HStack(spacing: 8) {
+            avatar(channel, size: 36, ring: true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(channel.room.displayName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                countLabel(channel).font(.system(size: 12, weight: .medium)).foregroundStyle(signal)
-                    .minimumScaleFactor(0.75)
+                Text(channel.room.displayName)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                countLabel(channel)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.8)
             }
+            Spacer(minLength: 0)
         }
-        Text(channel.room.displayTitle).font(.system(size: 16, weight: .bold)).lineLimit(2)
+        Spacer(minLength: 2)
+        Text(channel.room.displayTitle)
+            .font(.system(size: 14, weight: .semibold))
+            .lineLimit(page.pageCount > 1 ? 2 : 3)
+            .multilineTextAlignment(.leading)
+    }
+
+    private func featuredMediumChannel(_ channel: Channel) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().opacity(0.45)
+            Spacer(minLength: 0)
+            HStack(spacing: 12) {
+                avatar(channel, size: 48, ring: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(channel.room.displayTitle)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    HStack(spacing: 6) {
+                        Text(channel.room.displayName).lineLimit(1)
+                        if !channel.room.subcategory.isEmpty {
+                            Text("· \(channel.room.subcategory)").lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        countLabel(channel).fixedSize(horizontal: true, vertical: false)
+                    }
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
     }
 
     private func channelRow(_ channel: Channel) -> some View {
         HStack(spacing: 10) {
-            avatar(channel, size: large ? 42 : 34)
+            avatar(channel, size: large ? 38 : 34, ring: false)
             VStack(alignment: .leading, spacing: 2) {
                 Text(channel.room.displayTitle)
-                    .font(.system(size: large ? 17 : 15, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.88)
+                    .font(.system(size: large ? 14 : 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
                 HStack(spacing: 6) {
                     Text(channel.room.displayName).lineLimit(1)
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 4)
                     countLabel(channel).fixedSize(horizontal: true, vertical: false)
-                }.font(.system(size: large ? 13 : 12)).foregroundStyle(muted)
+                }
+                .font(.system(size: large ? 12 : 11))
+                .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 4)
-            Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .medium)).foregroundStyle(muted)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
     }
 
     private func countLabel(_ channel: Channel) -> some View {
-        Text(Room.onlineRankLabel(channel.room.onlineRankCount ?? entry.onlineRankCounts[channel.id]))
-            .monospacedDigit().lineLimit(1)
-            .accessibilityHint("B 站公开在线榜人数")
+        HStack(spacing: 3) {
+            Image(systemName: "person.fill").imageScale(.small)
+            Text(Room.onlineRankLabel(channel.room.onlineRankCount ?? entry.onlineRankCounts[channel.id]))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .accessibilityHint("B 站公开在线榜人数")
     }
 
-    private func avatar(_ channel: Channel, size: CGFloat) -> some View {
+    private func avatar(_ channel: Channel, size: CGFloat, ring: Bool) -> some View {
         Group {
             if let photo = entry.avatars[channel.id] {
                 Image(decorative: photo, scale: 2).resizable().scaledToFill()
             } else {
-                Text(String(channel.room.displayName.prefix(1))).font(.system(size: size * 0.44, weight: .semibold))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ZStack {
+                    LinearGradient(colors: [Color(white: 0.72), Color(white: 0.55)], startPoint: .top, endPoint: .bottom)
+                    Text(String(channel.room.displayName.prefix(1)))
+                        .font(.system(size: size * 0.42, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
             }
         }
         .frame(width: size, height: size)
-        .background(ink.opacity(0.10))
         .clipShape(Circle())
+        .overlay(Circle().strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
+        .padding(ring ? 2.5 : 0)
+        .overlay {
+            if ring {
+                Circle().strokeBorder(AppTheme.live, lineWidth: 1.75)
+                    .widgetAccentable()
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
-            Circle().fill(signal).frame(width: 8, height: 8)
-                .padding(2).background(surface, in: Circle())
+            if !ring {
+                Circle()
+                    .fill(AppTheme.live)
+                    .frame(width: 8, height: 8)
+                    .overlay(Circle().strokeBorder(Color(nsColor: .windowBackgroundColor), lineWidth: 1.5))
+                    .widgetAccentable()
+            }
         }
         .accessibilityHidden(true)
     }

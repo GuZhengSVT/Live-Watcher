@@ -1,4 +1,4 @@
-use chrono::{Days, Utc};
+use chrono::{Datelike, Days, Duration, Utc};
 use jni::{
     EnvUnowned,
     errors::ThrowRuntimeExAndDefault,
@@ -9,11 +9,13 @@ use livewatcher_core::backup::{ConfigurationBackup, Scope};
 use livewatcher_core::schedule::make_record;
 use livewatcher_core::store::{load_station_at, save_station_at};
 use livewatcher_core::{
-    Appearance, Bilibili, CategoryRules, Channel, FollowTarget, LiveArea, Preferences, Result,
-    Room, ScheduleDocument, ScheduleStore, Station, Timestamp, WatchError, Week,
+    Appearance, Bilibili, CategoryRules, Channel, FollowTarget, LiveArea, Occurrence, Preferences,
+    Result, Room, ScheduleDocument, ScheduleStore, ScheduleSubscription, Station, TimelineEntry,
+    Timestamp, WatchError, Week,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use uuid::Uuid;
@@ -49,6 +51,10 @@ enum Command {
     InheritRules {
         uid: i64,
     },
+    ResetRules {
+        #[serde(default)]
+        uid: Option<i64>,
+    },
     Rule {
         uid: Option<i64>,
         group: Option<i32>,
@@ -57,6 +63,12 @@ enum Command {
     },
     Timeline {
         offset: i32,
+        zone: String,
+        #[serde(default)]
+        uid: Option<i64>,
+    },
+    ChannelUpcoming {
+        uid: i64,
         zone: String,
     },
     SaveFeed {
@@ -74,9 +86,17 @@ enum Command {
     RefreshFeeds {
         force: bool,
     },
-    Export,
+    Export {
+        #[serde(default)]
+        scopes: Option<Vec<String>>,
+    },
+    InspectBackup {
+        backup: String,
+    },
     Import {
         backup: String,
+        #[serde(default)]
+        scopes: Option<Vec<String>>,
     },
 }
 
@@ -203,6 +223,17 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
             channel(&mut station, uid)?.category_rules = None;
             true
         }
+        Command::ResetRules { uid } => {
+            match uid {
+                Some(uid) => {
+                    channel(&mut station, uid)?.category_rules = Some(CategoryRules::default())
+                }
+                None => station
+                    .preferences
+                    .set_effective_rules(CategoryRules::default()),
+            }
+            true
+        }
         Command::Rule {
             uid,
             group,
@@ -225,7 +256,7 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
             }
             true
         }
-        Command::Timeline { offset, zone } => {
+        Command::Timeline { offset, zone, uid } => {
             let store = schedule_store();
             let tz = zone.parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
             let now = Utc::now();
@@ -237,20 +268,113 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
                 anchor + Days::new(days as u64)
             };
             let week = Week::containing(date, tz);
-            let feeds = store.subscriptions.iter().map(|feed| json!({
-                "id": feed.id(), "name": feed.display_name(&station.channels), "url": feed.record.url,
-                "uid": feed.record.channel_id, "visible": store.visible(feed),
-            })).collect::<Vec<_>>();
-            let entries = store.entries(&store.visible_feeds(), &week, &station.channels);
-            let entries = entries.into_iter().map(|entry| json!({
-                "title": entry.occurrence.title, "source": entry.source_name,
-                "date": entry.occurrence.start.with_timezone(&tz).format("%m月%d日").to_string(),
-                "time": if entry.occurrence.all_day { "全天".into() } else { entry.occurrence.start.with_timezone(&tz).format("%H:%M").to_string() },
-                "ended": entry.has_ended(now), "ongoing": entry.is_ongoing(now),
-            })).collect::<Vec<_>>();
+            let source_keys: HashMap<Uuid, String> = store
+                .subscriptions
+                .iter()
+                .map(|feed| (feed.id(), feed.timeline_source_id()))
+                .collect();
+            let feeds_meta: Vec<&ScheduleSubscription> = match uid {
+                Some(target) => store
+                    .subscriptions
+                    .iter()
+                    .filter(|feed| feed.record.channel_id == Some(target))
+                    .collect(),
+                None => store.subscriptions.iter().collect(),
+            };
+            let visible_feeds: Vec<ScheduleSubscription> = match uid {
+                Some(target) => store
+                    .subscriptions
+                    .iter()
+                    .filter(|feed| feed.record.channel_id == Some(target))
+                    .cloned()
+                    .collect(),
+                None => store.visible_feeds(),
+            };
+            let feeds = feeds_meta
+                .iter()
+                .map(|feed| {
+                    json!({
+                        "id": feed.id(),
+                        "name": feed.display_name(&station.channels),
+                        "url": feed.record.url,
+                        "uid": feed.record.channel_id,
+                        "visible": store.visible(feed),
+                        "sourceId": feed.timeline_source_id(),
+                        "updated": feed.record.updated.0,
+                        "warnings": feed.document.calendar.warnings,
+                    })
+                })
+                .collect::<Vec<_>>();
+            let entries = store
+                .entries(&visible_feeds, &week, &station.channels)
+                .into_iter()
+                .map(|entry| entry_json(&entry, &source_keys, tz, now))
+                .collect::<Vec<_>>();
+            let local_start = week.local_start();
+            let local_end = week.local_end_inclusive();
             response.data = json!({
-                "label": format!("{} – {}", week.local_start().format("%m月%d日"), week.local_end_inclusive().format("%m月%d日")),
-                "feeds": feeds, "entries": entries,
+                "label": format_week_label(&week),
+                "year": local_start.year(),
+                "weekNumber": local_start.iso_week().week(),
+                "isCurrent": offset == 0,
+                "startIso": local_start.format("%Y-%m-%d").to_string(),
+                "endIso": local_end.format("%Y-%m-%d").to_string(),
+                "feeds": feeds,
+                "entries": entries,
+            });
+            response.issue = store.storage_error;
+            false
+        }
+        Command::ChannelUpcoming { uid, zone } => {
+            let store = schedule_store();
+            let tz = zone.parse::<chrono_tz::Tz>().unwrap_or(chrono_tz::UTC);
+            let now = Utc::now();
+            let today = now.with_timezone(&tz).date_naive();
+            let w0 = Week::containing(today, tz);
+            let w1 = w0.next();
+            let w2 = w1.next();
+            let cutoff = now + Duration::days(14);
+            let channel_feeds: Vec<ScheduleSubscription> = store
+                .subscriptions
+                .iter()
+                .filter(|feed| feed.record.channel_id == Some(uid))
+                .cloned()
+                .collect();
+            let source_keys: HashMap<Uuid, String> = channel_feeds
+                .iter()
+                .map(|feed| (feed.id(), feed.timeline_source_id()))
+                .collect();
+            let mut collected = Vec::new();
+            let mut seen = HashSet::new();
+            for week in [&w0, &w1, &w2] {
+                for entry in store.entries(&channel_feeds, week, &station.channels) {
+                    if !entry.has_ended(now) && entry.occurrence.start < cutoff {
+                        let key = (
+                            entry.source_id,
+                            entry.occurrence.start.timestamp_micros(),
+                            entry.occurrence.title.clone(),
+                        );
+                        if seen.insert(key) {
+                            collected.push(entry);
+                        }
+                    }
+                }
+            }
+            collected.sort_by(|a, b| {
+                a.occurrence
+                    .start
+                    .cmp(&b.occurrence.start)
+                    .then_with(|| a.occurrence.title.cmp(&b.occurrence.title))
+                    .then_with(|| a.source_id.cmp(&b.source_id))
+            });
+            let entries = collected
+                .into_iter()
+                .take(5)
+                .map(|entry| entry_json(&entry, &source_keys, tz, now))
+                .collect::<Vec<_>>();
+            response.data = json!({
+                "hasFeeds": !channel_feeds.is_empty(),
+                "entries": entries,
             });
             response.issue = store.storage_error;
             false
@@ -314,26 +438,45 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
             }
             false
         }
-        Command::Export => {
-            let schedules = schedule_store().configuration_schedules()?;
-            let backup = ConfigurationBackup::from_station(
-                &station,
-                Some(schedules),
-                &Scope::ALL.into_iter().collect(),
-            );
+        Command::Export { scopes } => {
+            let selected = parse_scopes(scopes);
+            let schedules = if selected.contains(&Scope::Schedules) {
+                Some(schedule_store().configuration_schedules()?)
+            } else {
+                None
+            };
+            let backup = ConfigurationBackup::from_station(&station, schedules, &selected);
             response.data = json!(serde_json::to_string_pretty(&backup)?);
             false
         }
-        Command::Import { backup } => {
-            let backup = ConfigurationBackup::read(backup.as_bytes())?;
-            let (next, _) = backup.merge_station(&station, Timestamp::now())?;
-            if let Some(schedules) = backup.schedules() {
+        Command::InspectBackup { backup } => {
+            let parsed = ConfigurationBackup::read(backup.as_bytes())?;
+            let present = parsed.scopes();
+            let ordered: Vec<&str> = Scope::ALL
+                .into_iter()
+                .filter(|s| present.contains(s))
+                .map(scope_key)
+                .collect();
+            response.data = json!({ "scopes": ordered });
+            false
+        }
+        Command::Import { backup, scopes } => {
+            let parsed = ConfigurationBackup::read(backup.as_bytes())?
+                .selecting(&parse_scopes(scopes));
+            let mut skipped = 0usize;
+            let has_station = parsed.has_station_data();
+            if has_station {
+                let (next, count) = parsed.merge_station(&station, Timestamp::now())?;
+                station = next;
+                skipped = count;
+            }
+            if let Some(schedules) = parsed.schedules() {
                 let mut store = schedule_store();
                 let imported = store.prepare_configuration_import(schedules)?;
                 store.import_configuration(imported)?;
             }
-            station = next;
-            true
+            response.data = json!({ "skippedReminders": skipped });
+            has_station
         }
     };
     station.channels = station.ordered();
@@ -342,6 +485,106 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
     }
     response.station = Some(station);
     Ok(response)
+}
+
+fn format_time_range(occurrence: &Occurrence, tz: chrono_tz::Tz) -> String {
+    let start = occurrence.start.with_timezone(&tz);
+    if occurrence.all_day {
+        let last = (occurrence.end - Duration::seconds(1))
+            .max(occurrence.start)
+            .with_timezone(&tz);
+        if start.date_naive() == last.date_naive() {
+            "全天".into()
+        } else {
+            format!(
+                "全天 · {} – {}",
+                start.format("%m月%d日"),
+                last.format("%m月%d日")
+            )
+        }
+    } else {
+        let end = occurrence.end.with_timezone(&tz);
+        if occurrence.end > occurrence.start {
+            if start.date_naive() == end.date_naive() {
+                format!("{} – {}", start.format("%H:%M"), end.format("%H:%M"))
+            } else {
+                format!(
+                    "{} – {}",
+                    start.format("%H:%M"),
+                    end.format("%m月%d日 %H:%M")
+                )
+            }
+        } else {
+            start.format("%H:%M").to_string()
+        }
+    }
+}
+
+fn format_week_label(week: &Week) -> String {
+    let start = week.local_start();
+    let end = week.local_end_inclusive();
+    if start.month() == end.month() {
+        format!("{}月{}日 – {}日", start.month(), start.day(), end.day())
+    } else {
+        format!(
+            "{}月{}日 – {}月{}日",
+            start.month(),
+            start.day(),
+            end.month(),
+            end.day()
+        )
+    }
+}
+
+fn parse_scopes(scopes: Option<Vec<String>>) -> HashSet<Scope> {
+    match scopes {
+        Some(items) => items
+            .into_iter()
+            .filter_map(|item| match item.as_str() {
+                "followed" => Some(Scope::Followed),
+                "channelReminders" => Some(Scope::ChannelReminders),
+                "detection" => Some(Scope::Detection),
+                "appearance" => Some(Scope::Appearance),
+                "schedules" => Some(Scope::Schedules),
+                _ => None,
+            })
+            .collect(),
+        None => Scope::ALL.into_iter().collect(),
+    }
+}
+
+fn scope_key(scope: Scope) -> &'static str {
+    match scope {
+        Scope::Followed => "followed",
+        Scope::ChannelReminders => "channelReminders",
+        Scope::Detection => "detection",
+        Scope::Appearance => "appearance",
+        Scope::Schedules => "schedules",
+    }
+}
+
+fn entry_json(
+    entry: &TimelineEntry,
+    source_keys: &HashMap<Uuid, String>,
+    tz: chrono_tz::Tz,
+    now: chrono::DateTime<Utc>,
+) -> Value {
+    let local_start = entry.occurrence.start.with_timezone(&tz);
+    let source_id = source_keys
+        .get(&entry.source_id)
+        .map(String::as_str)
+        .unwrap_or("");
+    json!({
+        "title": entry.occurrence.title,
+        "source": entry.source_name,
+        "sourceId": source_id,
+        "date": local_start.format("%m月%d日").to_string(),
+        "isoDate": local_start.format("%Y-%m-%d").to_string(),
+        "time": if entry.occurrence.all_day { "全天".into() } else { local_start.format("%H:%M").to_string() },
+        "timeRange": format_time_range(&entry.occurrence, tz),
+        "ended": entry.has_ended(now),
+        "ongoing": entry.is_ongoing(now),
+    })
 }
 
 fn channel(station: &mut Station, uid: i64) -> Result<&mut Channel> {

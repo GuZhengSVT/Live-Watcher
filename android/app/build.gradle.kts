@@ -21,8 +21,8 @@ android {
         applicationId = "com.guzhengsvt.livewatcher"
         minSdk = 33
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "1.0.5"
         ndk { abiFilters.addAll(supportedAbis) }
     }
 
@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc03")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:0.9.5-rc03")
     implementation("org.jetbrains.compose.foundation:foundation-android:1.13.0-rc01")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")

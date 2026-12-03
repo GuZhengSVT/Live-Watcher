@@ -15,23 +15,57 @@ struct FollowSheet: View {
     var body: some View {
         let theme = AppTheme(palette: appearance.palette, scheme: scheme)
         VStack(alignment: .leading, spacing: 16) {
-            Aster().fill(theme.accent).frame(width: 26, height: 26)
-            Text("添加 UP 主").font(.title.bold())
-            Text("输入 UID，或粘贴 B 站个人空间、直播间链接。").foregroundStyle(theme.secondary)
-            TextField("UID 或链接", text: $input).textFieldStyle(.roundedBorder)
-                .focused($focused).disabled(working).onSubmit { follow() }
-            if let error { Text(error).foregroundStyle(Color.red).font(.callout).textSelection(.enabled) }
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: "person.crop.circle.badge.plus")
+                    .font(.system(size: 30))
+                    .foregroundStyle(theme.accent)
+                    .frame(width: 40)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("添加 UP 主").scaledFont(.title2)
+                    Text("输入 UID，或粘贴 B 站个人空间、直播间链接。")
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                TextField("UID 或链接", text: $input, prompt: Text("UID、个人空间或直播间链接"))
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.large)
+                    .focused($focused)
+                    .onSubmit { follow() }
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(.red)
+                        .scaledFont(.callout)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.leading, 54)
             HStack {
-                if working { ProgressView().controlSize(.small); Text("正在查找直播间…").font(.caption) }
+                if working {
+                    ProgressView().controlSize(.small)
+                    Text("正在查找直播间…").scaledFont(.callout).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("取消") { dismiss() }.keyboardShortcut(.cancelAction).disabled(working)
-                Button("添加关注") { follow() }.keyboardShortcut(.defaultAction)
+                Button("取消") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(working)
+                Button("添加关注") { follow() }
+                    .keyboardShortcut(.defaultAction)
                     .disabled(working || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }.padding(.top, 5)
-        }.padding(26).frame(width: 440).background(theme.page).foregroundStyle(theme.text)
-            .font(.system(size: CGFloat(appearance.fontSize)))
-            .tint(theme.accent).onAppear { focused = true }.interactiveDismissDisabled(working)
+            }
+            .padding(.top, 4)
+        }
+        .disabled(working)
+        .interactiveDismissDisabled(working)
+        .padding(22)
+        .frame(width: 460)
+        .scaledFont(.body)
+        .tint(theme.accent)
+        .onAppear { focused = true }
     }
+
     private func follow() {
         guard !working, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         working = true
@@ -59,28 +93,30 @@ struct SettingsPanel: View {
     private var theme: AppTheme { AppTheme(palette: appearance.palette, scheme: scheme) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            PreferenceChoices("设置页面", selection: $tab, theme: theme, options: [
-                (.notifications, "检测与提醒", "bell"),
-                (.appearance, "外观", "paintpalette"),
-                (.configuration, "配置导入导出", "arrow.up.arrow.down")
-            ]).padding(.horizontal, 20).padding(.vertical, 12)
-            Divider()
-            ScrollView {
-                Group {
-                    switch tab {
-                    case .notifications: notifications
-                    case .appearance: appearanceControls
-                    case .configuration: ConfigurationControls(monitor: monitor, theme: theme)
-                    }
-                }.padding(20)
-            }.id(tab)
+        TabView(selection: $tab) {
+            notifications
+                .scaledFont(.body)
+                .tint(theme.accent)
+                .frame(width: 560, height: 560)
+                .tabItem { Label("检测与提醒", systemImage: "bell.badge") }
+                .tag(Tab.notifications)
+
+            appearanceControls
+                .scaledFont(.body)
+                .tint(theme.accent)
+                .frame(width: 560, height: 320)
+                .tabItem { Label("外观", systemImage: "paintbrush") }
+                .tag(Tab.appearance)
+
+            ConfigurationControls(monitor: monitor)
+                .scaledFont(.body)
+                .tint(theme.accent)
+                .frame(width: 560, height: 420)
+                .tabItem { Label("导入导出", systemImage: "arrow.up.arrow.down.circle") }
+                .tag(Tab.configuration)
         }
-        .frame(width: 560, height: settingsHeight)
-        .background(theme.page)
-        .foregroundStyle(theme.text)
+        .scaledFont(.body)
         .tint(theme.accent)
-        .font(.system(size: CGFloat(appearance.fontSize)))
         .onAppear { seconds = String(prefs.interval) }
         .onChange(of: prefs.interval) { _, interval in
             seconds = String(interval)
@@ -93,144 +129,169 @@ struct SettingsPanel: View {
         }
     }
 
-    private var settingsHeight: CGFloat {
-        switch tab {
-        case .notifications: 600
-        case .appearance: 310
-        case .configuration: 460
-        }
-    }
-
     private var notifications: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            PreferenceFormRow("检测间隔") { intervalControls }
-            Text(validation ?? "可设为 15–3600 秒。")
-                .font(.callout).foregroundStyle(validation == nil ? theme.secondary : .red)
-                .fixedSize(horizontal: false, vertical: true)
-            backgroundDetection
-            Divider()
-            Toggle(isOn: bind(\.alerts)) { Text("开播通知").fixedSize(horizontal: false, vertical: true) }
-                .toggleStyle(.switch)
-                .preferenceFocus(theme)
-            Toggle("播放提醒声音", isOn: bind(\.sound))
-                .toggleStyle(PreferenceCheckboxStyle(theme: theme))
-                .disabled(!prefs.alerts)
-            if prefs.alerts && monitor.authorization == .denied {
-                Button("在系统设置中允许通知 ↗") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=cn.guzhengsvt.LiveWatcher") {
-                        NSWorkspace.shared.open(url)
+        Form {
+            Section {
+                LabeledContent("检测间隔") {
+                    HStack(spacing: 8) {
+                        TextField("秒", text: $seconds)
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 72)
+                            .onSubmit { applyInterval() }
+                        Text("秒").foregroundStyle(.secondary).fixedSize()
+                        Button("应用") { applyInterval() }
+                            .disabled(seconds == String(prefs.interval))
                     }
                 }
-                .buttonStyle(PreferenceButtonStyle(theme: theme))
-                .preferenceFocus(theme)
-            } else if prefs.alerts && monitor.authorization == .notDetermined {
-                Button("向 macOS 请求通知权限") { Task { await monitor.requestAuthorizationIfNeeded() } }
-                    .buttonStyle(PreferenceButtonStyle(theme: theme))
-                    .preferenceFocus(theme)
+                Toggle(isOn: Binding(
+                    get: { monitor.backgroundStatus == .enabled || monitor.backgroundStatus == .requiresApproval },
+                    set: { monitor.setBackgroundDetection($0) }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("退出后继续检测")
+                        Text("退出 Live Watcher 后继续检测直播、发送已启用的开播提醒，并请求刷新小组件。")
+                            .scaledFont(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if monitor.backgroundStatus == .requiresApproval {
+                    Button("在系统设置中允许后台运行 ↗", action: monitor.openBackgroundSettings)
+                }
+                if let error = monitor.backgroundError {
+                    Text(error).scaledFont(.subheadline).foregroundStyle(.red)
+                }
+            } header: {
+                Text("检测")
+            } footer: {
+                Text(validation ?? "检测间隔可设为 15–3600 秒。")
+                    .foregroundStyle(validation == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
             }
-            Divider()
-            PreferenceFormRow("提醒分区") {
-                Picker("提醒设置应用范围", selection: $scopedUID) {
+
+            Section("开播提醒") {
+                Toggle("开播通知", isOn: bind(\.alerts))
+                Toggle("播放提醒声音", isOn: bind(\.sound))
+                    .disabled(!prefs.alerts)
+                if prefs.alerts && monitor.authorization == .denied {
+                    Button("在系统设置中允许通知 ↗") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=cn.guzhengsvt.LiveWatcher") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                } else if prefs.alerts && monitor.authorization == .notDetermined {
+                    Button("向 macOS 请求通知权限") {
+                        Task { await monitor.requestAuthorizationIfNeeded() }
+                    }
+                }
+            }
+
+            Section("提醒分区") {
+                Picker("应用范围", selection: $scopedUID) {
                     Text("全局默认").tag(nil as Int64?)
                     ForEach(monitor.station.ordered) { channel in
                         Text(channel.room.displayName).tag(Optional(channel.id))
                     }
-                }.labelsHidden().pickerStyle(.menu)
+                }
+                if let channel = monitor.station.channels.first(where: { $0.id == scopedUID }) {
+                    ChannelRulesControls(monitor: monitor, channel: channel)
+                } else {
+                    Text("全局分区适用于未单独自定义的 UP 主。分区筛选只影响通知，不隐藏直播卡片。")
+                        .scaledFont(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    CategoryRulesEditor(areas: availableAreas(for: monitor), rules: bind(\.effectiveRules))
+                }
             }
-            if let channel = monitor.station.channels.first(where: { $0.id == scopedUID }) {
-                ChannelRulesControls(monitor: monitor, channel: channel)
-            } else {
-                Text("全局分区适用于未单独自定义的 UP 主。分区筛选只影响通知，不隐藏直播卡片。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                CategoryRulesEditor(areas: availableAreas(for: monitor), rules: bind(\.effectiveRules))
-            }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var backgroundDetection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle("退出后继续检测", isOn: Binding(
-                get: { monitor.backgroundStatus == .enabled || monitor.backgroundStatus == .requiresApproval },
-                set: { monitor.setBackgroundDetection($0) }
-            ))
-            .toggleStyle(.switch)
-            .preferenceFocus(theme)
-            if monitor.backgroundStatus == .requiresApproval {
-                Button("在系统设置中允许后台运行 ↗", action: monitor.openBackgroundSettings)
-                    .buttonStyle(PreferenceButtonStyle(theme: theme))
-                    .preferenceFocus(theme)
-            }
-            if let error = monitor.backgroundError {
-                Text(error).font(.callout).foregroundStyle(.red)
-            }
-            Text("退出 Live Watcher 后继续检测直播、发送已启用的开播提醒，并请求刷新小组件。")
-                .font(.callout).foregroundStyle(theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var intervalControls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { intervalField; applyButton }
-            VStack(alignment: .leading, spacing: 8) { intervalField; applyButton }
-        }
-    }
-
-    private var intervalField: some View {
-        HStack(spacing: 8) {
-            TextField("秒", text: $seconds)
-                .textFieldStyle(.roundedBorder)
-                .multilineTextAlignment(.trailing)
-                .onSubmit { applyInterval() }
-                .preferenceFocus(theme)
-                .frame(width: appearance.fontSize * 4)
-            Text("秒").foregroundStyle(theme.secondary).fixedSize()
-        }
-    }
-
-    private var applyButton: some View {
-        Button("应用") { applyInterval() }
-            .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true))
-            .preferenceFocus(theme)
-            .disabled(seconds == String(prefs.interval))
+        .formStyle(.grouped)
     }
 
     private var appearanceControls: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PreferenceChoices("日间 / 黑暗模式", selection: bind(\.appearance.mode), theme: theme, options: [
-                (.system, "跟随系统", nil), (.light, "日间", nil), (.dark, "黑暗", nil)
-            ])
-            Picker("配色", selection: Binding(get: { prefs.appearance.palette }, set: { palette in
-                monitor.configure { p in
-                    p.appearance.palette = palette
-                    if palette == .white { p.appearance.mode = .light }
-                    if palette == .black { p.appearance.mode = .dark }
+        Form {
+            Section {
+                Picker("显示模式", selection: bind(\.appearance.mode)) {
+                    Text("跟随系统").tag(AppearanceMode.system)
+                    Text("日间").tag(AppearanceMode.light)
+                    Text("黑暗").tag(AppearanceMode.dark)
                 }
-            })) {
-                Text("奶绿").tag(AppearancePalette.mint)
-                Text("纯白").tag(AppearancePalette.white)
-                Text("纯黑").tag(AppearancePalette.black)
-                Text("Claude 风格").tag(AppearancePalette.claude)
-                Text("冬季").tag(AppearancePalette.winter)
+                .pickerStyle(.segmented)
+
+                LabeledContent("配色") {
+                    HStack(spacing: 14) {
+                        ForEach(AppearancePalette.allCases, id: \.self) { palette in
+                            paletteSwatch(palette)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                LabeledContent("字号") {
+                    HStack(spacing: 10) {
+                        Image(systemName: "textformat.size.smaller")
+                            .foregroundStyle(.secondary)
+                        Slider(value: Binding(
+                            get: { prefs.appearance.fontSize },
+                            set: { value in monitor.configure { $0.appearance.fontSize = value } }
+                        ), in: 12...22, step: 1)
+                            .labelsHidden()
+                        Image(systemName: "textformat.size.larger")
+                            .foregroundStyle(.secondary)
+                        Text("\(Int(prefs.appearance.fontSize)) pt")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 40, alignment: .trailing)
+                    }
+                }
+            } header: {
+                Text("外观")
+            } footer: {
+                Text("选择纯白或纯黑会同时切到日间或黑暗模式；桌面小组件继续跟随系统外观。")
             }
-            HStack(spacing: 12) {
-                Slider(value: Binding(
-                    get: { prefs.appearance.fontSize },
-                    set: { value in monitor.configure { $0.appearance.fontSize = value } }
-                ), in: 12...22, step: 1) { Text("字号") }
-                Text("\(Int(prefs.appearance.fontSize)) pt").monospacedDigit()
-                    .foregroundStyle(theme.secondary).fixedSize()
+        }
+        .formStyle(.grouped)
+    }
+
+    private func paletteSwatch(_ palette: AppearancePalette) -> some View {
+        let selected = prefs.appearance.palette == palette
+        let preview = AppTheme(palette: palette, scheme: scheme)
+        return Button {
+            monitor.configure { p in
+                p.appearance.palette = palette
+                if palette == .white { p.appearance.mode = .light }
+                if palette == .black { p.appearance.mode = .dark }
             }
-            Text("选择纯白或纯黑会同时切到日间或黑暗模式；桌面小组件继续跟随系统外观。")
-                .font(.callout).foregroundStyle(theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+            VStack(spacing: 5) {
+                ZStack {
+                    Circle()
+                        .fill(preview.swatch)
+                        .frame(width: 24, height: 24)
+                        .overlay(Circle().strokeBorder(Color.primary.opacity(0.16), lineWidth: 0.75))
+                    if selected {
+                        Circle()
+                            .strokeBorder(theme.accent, lineWidth: 2)
+                            .frame(width: 31, height: 31)
+                    }
+                }
+                .frame(width: 32, height: 32)
+                Text(palette.title)
+                    .scaledFont(.footnote, weight: selected ? .semibold : .regular)
+                    .foregroundStyle(selected ? .primary : .secondary)
+                    .lineLimit(1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(palette.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func bind<Value>(_ key: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
         Binding(get: { prefs[keyPath: key] }, set: { value in monitor.configure { $0[keyPath: key] = value } })
     }
+
     private func applyInterval() {
         guard let value = Int(seconds), Preferences.intervalRange.contains(value) else {
             validation = "请输入 15 到 3600 之间的整数。"
@@ -246,7 +307,6 @@ private struct ConfigurationControls: View {
     private typealias Scope = ConfigurationBackup.Scope
 
     let monitor: Monitor
-    let theme: AppTheme
     @EnvironmentObject private var schedules: ScheduleStore
     @State private var exportScopes = Set(Scope.allCases)
     @State private var importScopes: Set<Scope> = []
@@ -259,37 +319,55 @@ private struct ConfigurationControls: View {
     @State private var error: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        Form {
             if let importBackup {
-                Text("从「\(importFilename)」导入").fontWeight(.semibold)
-                scopeChoices(Scope.allCases.filter(importBackup.scopes.contains), selection: $importScopes)
-                Text("关注和周表会合并到现有列表。匹配主播的提醒、匹配链接的周表设置，以及所选的全局设置和外观会以文件为准。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Button("取消") { self.importBackup = nil; error = nil }
-                        .buttonStyle(PreferenceButtonStyle(theme: theme)).preferenceFocus(theme)
-                    Spacer()
-                    Button("导入所选项目") { restore(importBackup) }
-                        .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true)).preferenceFocus(theme)
-                        .disabled(importScopes.isEmpty)
+                Section {
+                    scopeChoices(Scope.allCases.filter(importBackup.scopes.contains), selection: $importScopes)
+                } header: {
+                    Text("从「\(importFilename)」导入")
+                } footer: {
+                    Text("关注和周表会合并到现有列表。匹配主播的提醒、匹配链接的周表设置，以及所选的全局设置和外观会以文件为准。")
+                }
+                Section {
+                    HStack {
+                        Button("取消") { self.importBackup = nil; error = nil }
+                        Spacer()
+                        Button("导入所选项目") { restore(importBackup) }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(importScopes.isEmpty)
+                    }
                 }
             } else {
-                Text("选择要导出的项目").fontWeight(.semibold)
-                scopeChoices(Scope.allCases, selection: $exportScopes)
-                HStack {
-                    Button("选取配置文件…") { status = nil; error = nil; choosingFile = true }
-                        .buttonStyle(PreferenceButtonStyle(theme: theme)).preferenceFocus(theme)
-                    Spacer()
-                    Button("导出所选项目…") { export() }
-                        .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true)).preferenceFocus(theme)
-                        .disabled(exportScopes.isEmpty)
+                Section("选择要导出的项目") {
+                    scopeChoices(Scope.allCases, selection: $exportScopes)
+                }
+                Section {
+                    HStack {
+                        Button("选取配置文件…") { status = nil; error = nil; choosingFile = true }
+                        Spacer()
+                        Button("导出所选项目…") { export() }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(exportScopes.isEmpty)
+                    }
                 }
             }
-            if let error { Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled) }
-            if let status { Text(status).font(.callout).foregroundStyle(theme.secondary) }
+            if error != nil || status != nil {
+                Section {
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.circle.fill")
+                            .foregroundStyle(.red)
+                            .scaledFont(.callout)
+                            .textSelection(.enabled)
+                    }
+                    if let status {
+                        Label(status, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                            .scaledFont(.callout)
+                    }
+                }
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .formStyle(.grouped)
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json], onCompletion: read)
         .fileExporter(isPresented: $savingFile, document: exportDocument, contentType: .json,
                       defaultFilename: "Live-Watcher-配置") { result in
@@ -301,16 +379,14 @@ private struct ConfigurationControls: View {
     }
 
     private func scopeChoices(_ scopes: [Scope], selection: Binding<Set<Scope>>) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            ForEach(scopes, id: \.self) { scope in
-                Toggle(scope.title, isOn: Binding(
-                    get: { selection.wrappedValue.contains(scope) },
-                    set: { enabled in
-                        if enabled { selection.wrappedValue.insert(scope) }
-                        else { selection.wrappedValue.remove(scope) }
-                    }
-                )).toggleStyle(PreferenceCheckboxStyle(theme: theme))
-            }
+        ForEach(scopes, id: \.self) { scope in
+            Toggle(scope.title, isOn: Binding(
+                get: { selection.wrappedValue.contains(scope) },
+                set: { enabled in
+                    if enabled { selection.wrappedValue.insert(scope) }
+                    else { selection.wrappedValue.remove(scope) }
+                }
+            ))
         }
     }
 
@@ -387,28 +463,42 @@ struct ChannelNotificationSheet: View {
 
     var body: some View {
         let theme = AppTheme(palette: appearance.palette, scheme: scheme)
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView {
-                if let channel = monitor.station.channels.first(where: { $0.id == uid }) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("\(channel.room.displayName) · 开播提醒").font(.title2.bold())
-                            .fixedSize(horizontal: false, vertical: true)
-                        ChannelRulesControls(monitor: monitor, channel: channel)
-                    }.padding(24)
+        let channel = monitor.station.channels.first(where: { $0.id == uid })
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                if let channel { ChannelAvatar(room: channel.room, size: 36) }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("开播提醒").scaledFont(.title3, weight: .bold)
+                    if let channel {
+                        Text(channel.room.displayName).scaledFont(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            Divider()
+            if let channel {
+                Form {
+                    ChannelRulesControls(monitor: monitor, channel: channel)
+                }
+                .formStyle(.grouped)
+            } else {
+                Spacer()
             }
             Divider()
-            Button("完成") { dismiss() }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: true))
-                .preferenceFocus(theme)
-                .padding(16).frame(maxWidth: .infinity, alignment: .trailing)
+            HStack {
+                Spacer()
+                Button("完成") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
-        .frame(width: 500, height: 510)
-        .background(theme.page)
-        .foregroundStyle(theme.text)
+        .frame(width: 520, height: 540)
+        .scaledFont(.body)
         .tint(theme.accent)
-        .font(.system(size: CGFloat(appearance.fontSize)))
+        .onExitCommand { dismiss() }
         .task { await monitor.loadSettings() }
     }
 }
@@ -416,267 +506,106 @@ struct ChannelNotificationSheet: View {
 private struct ChannelRulesControls: View {
     @ObservedObject var monitor: Monitor
     let channel: Channel
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.watcherAppearance) private var appearance
 
     var body: some View {
-        let theme = AppTheme(palette: appearance.palette, scheme: scheme)
         let global = monitor.station.preferences
-        VStack(alignment: .leading, spacing: 12) {
-            Toggle(isOn: Binding(get: { channel.alerts }, set: { newValue in
-                if newValue != channel.alerts { monitor.toggleAlerts(for: channel.id) }
-            })) {
-                Text("此 UP 主的开播提醒").fixedSize(horizontal: false, vertical: true)
-            }
-            .toggleStyle(.switch)
-            .preferenceFocus(theme)
-            PreferenceChoices("分区规则", selection: Binding(get: { channel.categoryRules != nil }, set: { custom in
-                monitor.setCategoryRules(custom ? global.effectiveRules : nil, for: channel.id)
-            }), theme: theme, options: [(false, "跟随全局", nil), (true, "自定义分区", nil)])
-            if !global.alerts {
-                Text("全局开播通知已关闭，此处设置会保留。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if channel.categoryRules != nil {
-                Text("自定义分区只覆盖全局分区选择；仍受全局通知和此 UP 主开播提醒开关控制。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                CategoryRulesEditor(areas: availableAreas(for: monitor), rules: Binding(
-                    get: { monitor.station.channels.first(where: { $0.id == channel.id })?.categoryRules ?? monitor.station.preferences.effectiveRules },
-                    set: { monitor.setCategoryRules($0, for: channel.id) }
-                ))
-            } else {
-                Text("此 UP 主使用全局分区规则。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        Toggle("此 UP 主的开播提醒", isOn: Binding(get: { channel.alerts }, set: { newValue in
+            if newValue != channel.alerts { monitor.toggleAlerts(for: channel.id) }
+        }))
+        Picker("分区规则", selection: Binding(get: { channel.categoryRules != nil }, set: { custom in
+            monitor.setCategoryRules(custom ? global.effectiveRules : nil, for: channel.id)
+        })) {
+            Text("跟随全局").tag(false)
+            Text("自定义分区").tag(true)
+        }
+        .pickerStyle(.segmented)
+        if !global.alerts {
+            Text("全局开播通知已关闭，此处设置会保留。")
+                .scaledFont(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if channel.categoryRules != nil {
+            Text("自定义分区只覆盖全局分区选择；仍受全局通知和此 UP 主开播提醒开关控制。")
+                .scaledFont(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            CategoryRulesEditor(areas: availableAreas(for: monitor), rules: Binding(
+                get: { monitor.station.channels.first(where: { $0.id == channel.id })?.categoryRules ?? monitor.station.preferences.effectiveRules },
+                set: { monitor.setCategoryRules($0, for: channel.id) }
+            ))
+        } else {
+            Text("此 UP 主使用全局分区规则。")
+                .scaledFont(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
 private struct CategoryRulesEditor: View {
     let areas: [LiveArea]
     @Binding var rules: CategoryRules
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.watcherAppearance) private var appearance
 
     var body: some View {
-        let theme = AppTheme(palette: appearance.palette, scheme: scheme)
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .top, spacing: 12) {
-                Text("展开一级分区可单独设置二级分区；切换一级分区会同时设置其下全部二级分区。")
-                    .font(.callout).foregroundStyle(theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button("全部开启") { rules = CategoryRules() }
-                    .buttonStyle(PreferenceButtonStyle(theme: theme))
-                    .preferenceFocus(theme)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(rules == CategoryRules())
-            }.padding(.bottom, 4)
-            ForEach(areas) { area in
-                areaRow(area, theme: theme)
-                    .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(theme.card, in: RoundedRectangle(cornerRadius: 8))
-            }
+        HStack(alignment: .center, spacing: 12) {
+            Text("展开一级分区可单独设置二级分区；切换一级分区会同时设置其下全部二级分区。")
+                .scaledFont(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("全部开启") { rules = CategoryRules() }
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(rules == CategoryRules())
+        }
+        ForEach(areas) { area in
+            areaRow(area)
         }
     }
 
     @ViewBuilder
-    private func areaRow(_ area: LiveArea, theme: AppTheme) -> some View {
+    private func areaRow(_ area: LiveArea) -> some View {
         let enabled = rules.allows(area.id)
         let hasExceptions = area.children.contains { rules.allows(area.id, $0.id) != enabled }
         let groupToggle = Toggle(area.name + "提醒", isOn: Binding(get: { rules.allows(area.id) }, set: { enabled in
             rules.setGroup(area.id, allowed: enabled)
-        })).labelsHidden().toggleStyle(.switch).controlSize(.small).accessibilityLabel("\(area.name)提醒")
-            .preferenceFocus(theme)
-        let name = Text(area.name).fixedSize(horizontal: false, vertical: true)
+        }))
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .accessibilityLabel("\(area.name)提醒")
 
         if area.children.isEmpty {
-            HStack { name; Spacer(); groupToggle }
+            HStack {
+                Text(area.name).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                groupToggle
+            }
         } else {
             HStack(alignment: .top, spacing: 12) {
                 DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 6) {
                         ForEach(area.children, id: \.id) { child in
                             Toggle(child.name, isOn: Binding(get: { rules.allows(area.id, child.id) }, set: { enabled in
                                 rules.setSubgroup(child.id, in: area.id, allowed: enabled)
-                            })).toggleStyle(PreferenceCheckboxStyle(theme: theme))
+                            }))
+                            .toggleStyle(.checkbox)
                         }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
-                } label: {
-                    if hasExceptions {
-                        let note = Text("含单独设置").font(.caption).foregroundStyle(theme.secondary)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) { name; note }
-                            VStack(alignment: .leading, spacing: 3) { name; note }
-                        }
-                    } else {
-                        name
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(area.name).fixedSize(horizontal: false, vertical: true)
+                        if hasExceptions {
+                            Text("含单独设置")
+                                .scaledFont(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 groupToggle
-            }
-        }
-    }
-}
-
-private struct PreferenceFormRow<Content: View>: View {
-    let title: String
-    let content: Content
-
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-    }
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                label
-                Spacer(minLength: 0)
-                content
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                label
-                content
-            }
-        }
-    }
-
-    private var label: some View {
-        Text(title).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct PreferenceChoices<Selection: Hashable>: View {
-    let title: String
-    @Binding var selection: Selection
-    let theme: AppTheme
-    let options: [(value: Selection, title: String, icon: String?)]
-    @FocusState private var focused: Selection?
-
-    init(_ title: String, selection: Binding<Selection>, theme: AppTheme,
-         options: [(value: Selection, title: String, icon: String?)]) {
-        self.title = title
-        _selection = selection
-        self.theme = theme
-        self.options = options
-    }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(options, id: \.value) { option in
-                Button {
-                    select(option.value)
-                } label: {
-                    Group {
-                        if let icon = option.icon {
-                            Label(option.title, systemImage: icon)
-                        } else {
-                            Text(option.title)
-                        }
-                    }.frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PreferenceButtonStyle(theme: theme, highlighted: selection == option.value))
-                .focused($focused, equals: option.value)
-                .preferenceFocusRing(theme, visible: focused == option.value)
-                .accessibilityAddTraits(selection == option.value ? .isSelected : [])
-                .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
-                    move(from: option.value, by: press.key == .leftArrow ? -1 : 1)
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-    }
-
-    private func select(_ value: Selection) {
-        if value != selection { selection = value }
-    }
-
-    private func move(from value: Selection, by offset: Int) -> KeyPress.Result {
-        guard let index = options.firstIndex(where: { $0.value == value }) else { return .ignored }
-        if options.indices.contains(index + offset) {
-            let next = options[index + offset].value
-            select(next)
-            focused = next
-        }
-        return .handled
-    }
-}
-
-private struct PreferenceButtonStyle: ButtonStyle {
-    let theme: AppTheme
-    var highlighted = false
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 7)
-        configuration.label
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .foregroundStyle(highlighted ? theme.onAccent : theme.text)
-            .background(highlighted ? theme.accent : theme.card, in: shape)
-            .overlay { if !highlighted { shape.strokeBorder(theme.line) } }
-            .contentShape(shape)
-            .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.8 : 1)
-    }
-}
-
-private struct PreferenceCheckboxStyle: ToggleStyle {
-    let theme: AppTheme
-    @Environment(\.isEnabled) private var enabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 8) {
-                let box = RoundedRectangle(cornerRadius: 4)
-                box.fill(configuration.isOn ? theme.accent : theme.card)
-                    .overlay {
-                        if configuration.isOn {
-                            Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(theme.onAccent)
-                        } else {
-                            box.strokeBorder(theme.secondary)
-                        }
-                    }
-                    .frame(width: 16, height: 16)
-                configuration.label.fixedSize(horizontal: false, vertical: true)
-            }.contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .preferenceFocus(theme)
-        .opacity(enabled ? 1 : 0.45)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.checkbox)
-        }
-    }
-}
-
-private struct PreferenceFocus: ViewModifier {
-    let theme: AppTheme
-    @FocusState private var focused: Bool
-
-    func body(content: Content) -> some View {
-        content.focused($focused).preferenceFocusRing(theme, visible: focused)
-    }
-}
-
-private extension View {
-    func preferenceFocus(_ theme: AppTheme) -> some View {
-        modifier(PreferenceFocus(theme: theme))
-    }
-
-    func preferenceFocusRing(_ theme: AppTheme, visible: Bool) -> some View {
-        focusEffectDisabled().overlay {
-            if visible {
-                RoundedRectangle(cornerRadius: 9)
-                    .strokeBorder(theme.accent, lineWidth: 2)
-                    .padding(-3)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
             }
         }
     }

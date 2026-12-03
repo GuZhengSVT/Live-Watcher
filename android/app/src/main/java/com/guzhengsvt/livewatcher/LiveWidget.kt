@@ -142,30 +142,54 @@ internal abstract class LiveWidget(private val pageSize: Int) : AppWidgetProvide
         if (style != MaterialStyle.Solid) views.setImageViewBitmap(R.id.widget_art, WidgetArtwork.get(style))
 
         val compact = pageSize == 1
+        val empty = page.rooms.isEmpty()
         if (compact) {
             views.setViewLayoutHeight(R.id.widget_header, 20f, TypedValue.COMPLEX_UNIT_DIP)
-            views.setViewLayoutWidth(R.id.widget_aster, 14f, TypedValue.COMPLEX_UNIT_DIP)
-            views.setViewLayoutHeight(R.id.widget_aster, 14f, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutWidth(R.id.widget_aster, 13f, TypedValue.COMPLEX_UNIT_DIP)
+            views.setViewLayoutHeight(R.id.widget_aster, 13f, TypedValue.COMPLEX_UNIT_DIP)
+            views.setTextViewTextSize(R.id.widget_heading, TypedValue.COMPLEX_UNIT_SP, 12f)
         }
+        views.setImageViewResource(R.id.widget_aster, if (empty) R.drawable.widget_live_muted else R.drawable.widget_aster)
+        views.setTextViewText(
+            R.id.widget_heading,
+            context.getString(
+                when {
+                    empty -> R.string.app_name
+                    compact -> R.string.widget_heading_compact
+                    else -> R.string.widget_heading_live
+                }
+            ),
+        )
         val home = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val primary = page.rooms.singleOrNull()?.let { OpenRoomActivity.pending(context, it.id) }
-        if (compact || page.rooms.isEmpty()) views.setOnClickPendingIntent(android.R.id.background, if (compact) primary ?: home else home)
+        if (compact || empty) views.setOnClickPendingIntent(android.R.id.background, if (compact) primary ?: home else home)
         views.setOnClickPendingIntent(R.id.widget_heading, if (compact) primary ?: home else home)
         views.setOnClickPendingIntent(R.id.widget_empty, home)
         views.setTextViewText(R.id.widget_empty_title, context.getString(
             if (station.channels.isEmpty()) R.string.widget_no_channels else R.string.widget_no_live,
         ))
-        views.setViewVisibility(R.id.widget_empty, if (page.rooms.isEmpty()) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.widget_rooms, if (page.rooms.isEmpty()) View.GONE else View.VISIBLE)
-        views.setViewVisibility(R.id.widget_total, if (compact) View.GONE else View.VISIBLE)
-        views.setTextViewText(R.id.widget_total, context.getString(R.string.widget_live_count, total))
+        views.setViewVisibility(R.id.widget_empty, if (empty) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.widget_rooms, if (empty) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.widget_total, if (!compact && total > 0) View.VISIBLE else View.GONE)
+        views.setTextViewText(R.id.widget_total, context.getString(R.string.widget_live_short, total))
         if (page.count > 1) setPager(context, views, id, page, compact)
 
         views.removeAllViews(R.id.widget_rooms)
+        val featuredWide = pageSize == 2 && page.rooms.size == 1
         for (room in page.rooms) {
-            val row = RemoteViews(context.packageName, if (compact) R.layout.widget_room_compact else R.layout.widget_room)
+            val layout = when {
+                compact -> R.layout.widget_room_compact
+                featuredWide -> R.layout.widget_room_featured
+                else -> R.layout.widget_room
+            }
+            val row = RemoteViews(context.packageName, layout)
             row.setTextViewText(R.id.widget_title, room.displayTitle)
-            row.setTextViewText(R.id.widget_detail, room.displayName)
+            val detail = if (featuredWide) {
+                listOf(room.displayName, room.subcategory).filter { it.isNotBlank() }.joinToString(" · ")
+            } else {
+                room.displayName
+            }
+            row.setTextViewText(R.id.widget_detail, detail)
             row.setTextViewText(R.id.widget_audience, room.audience)
             row.setTextViewText(R.id.widget_initial, room.displayName.take(1))
             avatars[room.uid]?.let {
@@ -173,10 +197,13 @@ internal abstract class LiveWidget(private val pageSize: Int) : AppWidgetProvide
                 row.setViewVisibility(R.id.widget_avatar, View.VISIBLE)
                 row.setViewVisibility(R.id.widget_initial, View.GONE)
             }
-            if (pageSize == 4) {
-                row.setViewLayoutWidth(R.id.widget_avatar_slot, 40f, TypedValue.COMPLEX_UNIT_DIP)
-                row.setViewLayoutHeight(R.id.widget_avatar_slot, 40f, TypedValue.COMPLEX_UNIT_DIP)
-                row.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 16f)
+            if (featuredWide) {
+                row.setViewLayoutWidth(R.id.widget_avatar_slot, 46f, TypedValue.COMPLEX_UNIT_DIP)
+                row.setViewLayoutHeight(R.id.widget_avatar_slot, 46f, TypedValue.COMPLEX_UNIT_DIP)
+            } else if (pageSize == 4) {
+                row.setViewLayoutWidth(R.id.widget_avatar_slot, 38f, TypedValue.COMPLEX_UNIT_DIP)
+                row.setViewLayoutHeight(R.id.widget_avatar_slot, 38f, TypedValue.COMPLEX_UNIT_DIP)
+                row.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 14.5f)
                 row.setTextViewTextSize(R.id.widget_detail, TypedValue.COMPLEX_UNIT_SP, 12f)
                 row.setTextViewTextSize(R.id.widget_audience, TypedValue.COMPLEX_UNIT_SP, 12f)
             }

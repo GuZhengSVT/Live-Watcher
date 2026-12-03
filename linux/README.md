@@ -128,7 +128,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 | `PKGBUILD` | 包名 `live-watcher`，从本地源码包构建 |
 | `make-source.sh` | 生成 `live-watcher-0.1.3.tar.gz`（顶层 `live-watcher-rs/`）并调用 makepkg |
 | `live-watcher.desktop` | 桌面入口 |
-| `live-watcher.svg` / `live-watcher.png` | 八瓣星芒图标（#33664D，256×256） |
+| `live-watcher.svg` / `live-watcher.png` | 棕色卡通鱿鱼图标（板栗 Q 版，256×256） |
 
 ```sh
 cd linux/packaging

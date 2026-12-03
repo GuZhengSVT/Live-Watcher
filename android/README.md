@@ -4,7 +4,7 @@ Android 13 及以上，支持 arm64-v8a 真机和 x86_64 模拟器。直播查�
 
 ## 安装
 
-下载 [Live Watcher 0.1.4 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.4/Live-Watcher-0.1.4-Android.apk) 后打开安装。支持 Android 13 及以上，安装包包含 arm64-v8a 和 x86_64。可覆盖安装此前使用相同签名的版本。
+下载 [Live Watcher 1.0.5 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-Android.apk) 后打开安装。支持 Android 13 及以上，安装包包含 arm64-v8a 和 x86_64。可覆盖安装此前使用相同签名的版本。
 
 ## 使用
 

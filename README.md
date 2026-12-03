@@ -2,27 +2,25 @@
 
 Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，可通过 UID、个人空间或直播间链接添加关注。
 
-**0.1.4 预发布** · **macOS 14+ / Android 13+** · **Arch Linux 0.1.3**
+**1.0.5 预发布** · **macOS 14+ / Android 13+** · **Arch Linux 0.1.3**
 
-[macOS 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.4/Live-Watcher-0.1.4-macOS-universal.dmg) · [Android APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.4/Live-Watcher-0.1.4-Android.apk) · [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.3/live-watcher-0.1.3-1-x86_64.pkg.tar.zst)
+[macOS 1.0.5 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 1.0.5 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-Android.apk) · [Arch Linux 0.1.3 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v0.1.3/live-watcher-0.1.3-1-x86_64.pkg.tar.zst)
 
-[发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v0.1.4) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
+[1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
 
 ## 界面预览
 
 ### macOS
 
-![Live Watcher 主界面（奶绿 · 日间）：直播中的主播置顶，下方是其他关注](<docs/screenshots/macos/主界面-奶绿-日间.png>)
+![Live Watcher 1.0.5 主界面，侧栏列出关注的 UP 主，右侧卡片展示正在直播的主播](<docs/screenshots/macos/主界面-1.0.5.png>)
 
-![外观设置：可切换日间、黑暗和跟随系统，配色菜单显示五种主题](<docs/screenshots/macos/外观切换.png>)
-
-![深色桌面小组件实拍：显示正在直播的四位主播及其直播标题和同接](<docs/screenshots/macos/小组件-深色.png>)
+![Live Watcher 1.0.5 外观设置，支持切换显示模式、配色和字号](<docs/screenshots/macos/外观设置-1.0.5.png>)
 
 ### Android
 
-| 主界面 · 纯白日间 | HyperOS 桌面小部件 · 暗色 |
+| 关注首页 | 主播详情 |
 | --- | --- |
-| <img src="docs/screenshots/android/Android-主页-纯白-日间.jpg" width="285" alt="Live Watcher Android 纯白主题主界面"> | <img src="docs/screenshots/android/Android-小组件-暗色.jpg" width="285" alt="Live Watcher 在 HyperOS 上的深色小部件，显示主播头像、直播标题和同接"> |
+| <img src="docs/screenshots/android/关注首页-1.0.5.png" width="285" alt="Live Watcher Android 1.0.5 关注首页，显示双列直播卡片"> | <img src="docs/screenshots/android/主播详情-1.0.5.png" width="285" alt="Live Watcher Android 1.0.5 主播详情页，包含直播预览、开播提醒和周表入口"> |
 
 ## 已实现功能
 
@@ -38,7 +36,7 @@ Rust 版支持直播检测、开播提醒、ICS 周表和与 macOS 和 Android �
 
 ## Android 移植版
 
-Android 13+ 测试版使用共享 Rust 核心和 Miuix，支持双列直播卡片、五套配色和按 macOS 样式设计的 HyperOS 桌面小部件。高斯模糊、液态玻璃可在外观设置中切换，点击直播卡片或小部件可直达哔哩哔哩客户端。见 [Android 使用与构建说明](android/README.md)。
+Android 13+ 版本使用共享 Rust 核心和 Miuix，支持双列直播卡片、五套配色和 HyperOS 桌面小部件。高斯模糊、液态玻璃可在外观设置中切换，点击直播卡片或小部件可直达哔哩哔哩客户端。见 [Android 使用与构建说明](android/README.md)。
 
 ## 许可证
 
