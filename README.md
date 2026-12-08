@@ -38,6 +38,10 @@ Rust 版支持直播检测、开播提醒、ICS 周表和与 macOS 和 Android �
 
 Android 13+ 版本使用共享 Rust 核心和 Miuix，支持双列直播卡片、五套配色和 HyperOS 桌面小部件。高斯模糊、液态玻璃可在外观设置中切换，点击直播卡片或小部件可直达哔哩哔哩客户端。见 [Android 使用与构建说明](android/README.md)。
 
+## Android 墨水屏版
+
+面向低端墨水屏与老版本设备（Android 8.0+，参考设备为汉王 PA6 / Android 11 / 2 GB RAM），采用纯 Kotlin 与原生 Android Views 构建，提供黑白高对比界面、桌面看板、音量键翻页、一键清残影、纯文字省流模式、浏览器与扫码打开直播间，以及与其他平台完全互通的 JSON 配置导入导出。见 [Android 墨水屏版说明](android-eink/README.md)。
+
 ## 许可证
 
 本项目原创代码采用 **GPL-3.0-or-later**（Copyright © 2026 GuZhengSVT），详见 [LICENSE](<LICENSE>)。第三方依赖和素材不在本项目的 GPL 授权范围内，详见 [第三方声明](<THIRD-PARTY-NOTICES.md>)。

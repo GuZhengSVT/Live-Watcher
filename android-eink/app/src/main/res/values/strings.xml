@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Live Watcher 墨水屏</string>
+    <string name="alert_sound">开播提醒</string>
+    <string name="alert_silent">开播提醒（静音）</string>
+    <string name="browser_missing">未找到可用的浏览器或哔哩哔哩客户端。</string>
+</resources>

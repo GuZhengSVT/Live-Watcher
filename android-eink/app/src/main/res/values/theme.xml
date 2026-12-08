@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.LiveWatcherEink" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowActivityTransitions">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:colorAccent">#000000</item>
+        <item name="android:colorPrimary">#000000</item>
+        <item name="android:colorControlHighlight">#22000000</item>
+    </style>
+</resources>
