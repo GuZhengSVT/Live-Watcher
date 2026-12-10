@@ -14,7 +14,7 @@
 #   每次由 make-source.sh 重新生成。若改为从网络获取源码，必须填写真实校验和。
 
 pkgname=live-watcher
-pkgver=1.0.5
+pkgver=1.0.6
 pkgrel=1
 pkgdesc='Bilibili live tracker for Linux'
 arch=('x86_64' 'aarch64')

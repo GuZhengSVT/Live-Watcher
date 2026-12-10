@@ -14,7 +14,8 @@ use crate::ui::common::{
 };
 use crate::ui::icons::{icon_button, paint_icon, Icon};
 
-const LIVE_CARD_GAP: f32 = 22.0;
+const LIVE_CARD_GAP: f32 = 18.0;
+const LIVE_CARD_MIN_WIDTH: f32 = 210.0;
 const LIVE_ROW_GAP: f32 = 28.0;
 const TILE_GAP: f32 = 18.0;
 const TILE_ROW_GAP: f32 = 26.0;
@@ -802,6 +803,13 @@ impl App {
                             gallery_section_header(ui, "正在直播", live.len(), &theme, font);
                             ui.add_space(14.0);
                             let (cols, card_w) = live_card_dimensions(avail, font);
+                            #[cfg(test)]
+                            ui.ctx().data_mut(|d| {
+                                d.insert_temp(
+                                    crate::ui::common::modal_id("test-live-card-layout"),
+                                    (cols, card_w),
+                                );
+                            });
                             self.live_cards_grid(ui, &live, cols, card_w, actions);
                         }
                         if kind == GalleryKind::All && !others.is_empty() {
@@ -1115,7 +1123,7 @@ fn gallery_section_header(ui: &mut Ui, title: &str, count: usize, theme: &Theme,
 }
 
 pub fn live_card_dimensions(available: f32, font: f32) -> (usize, f32) {
-    let minimum = 260.0 + (font - 14.0).max(0.0) * 4.0;
+    let minimum = LIVE_CARD_MIN_WIDTH + (font - 14.0).max(0.0) * 2.0;
     let columns = (((available + LIVE_CARD_GAP) / (minimum + LIVE_CARD_GAP)) as usize).max(1);
     let width = ((available - LIVE_CARD_GAP * (columns - 1) as f32) / columns as f32).max(1.0);
     (columns, width)
@@ -1163,7 +1171,7 @@ mod tests {
             .collect();
         app.station.channels = channels.clone();
 
-        for width in [780.0, 1040.0, 1626.0] {
+        for width in [780.0, 833.0, 1040.0, 1626.0] {
             let height = 700.0;
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
@@ -1175,6 +1183,7 @@ mod tests {
             let mut sidebar_status_rect = None;
             let mut sidebar_scroll_rect = None;
             let mut toolbar_pill_rect = None;
+            let mut live_card_layout = None;
             let mut frame = ctx.run_ui(input, |ui| {
                 app.main_ui(ui);
                 sidebar_status_rect = ui.ctx().data(|d| {
@@ -1186,8 +1195,17 @@ mod tests {
                 toolbar_pill_rect = ui.ctx().data(|d| {
                     d.get_temp::<Rect>(crate::ui::common::modal_id("test-toolbar-pill-rect"))
                 });
+                live_card_layout = ui.ctx().data(|d| {
+                    d.get_temp::<(usize, f32)>(crate::ui::common::modal_id("test-live-card-layout"))
+                });
             });
             frame.textures_delta.clear();
+            let (actual_cols, actual_card_w) =
+                live_card_layout.expect("live card layout recorded");
+            assert!(
+                actual_cols >= 2 && actual_card_w >= LIVE_CARD_MIN_WIDTH,
+                "half-screen and wider viewports must show at least 2 live card columns at width {width}: cols={actual_cols}, card_w={actual_card_w}"
+            );
             let rect = sidebar_status_rect.expect("sidebar status bar rect recorded");
             assert!(
                 (30.0..=52.0).contains(&rect.height())
@@ -1207,7 +1225,7 @@ mod tests {
             );
 
             let (live_cols, card_width) = live_card_dimensions(width, 22.0);
-            assert!(live_cols >= 2 && card_width >= 260.0);
+            assert!(live_cols >= 2 && card_width >= LIVE_CARD_MIN_WIDTH);
             let (tile_cols, tile_width) = following_tile_dimensions(width);
             assert!(tile_cols >= 4 && tile_width <= 176.0);
         }
@@ -1280,5 +1298,24 @@ mod tests {
             });
             frame.textures_delta.clear();
         }
+    }
+
+    #[test]
+    fn live_cards_show_at_least_two_columns_in_half_screen() {
+        for font in [14.0, 22.0] {
+            let (cols, card_w) = live_card_dimensions(539.0, font);
+            assert_eq!(cols, 2);
+            assert!(card_w > 255.0);
+
+            let (min_cols, min_w) = live_card_dimensions(484.0, font);
+            assert!(min_cols >= 2 && min_w >= LIVE_CARD_MIN_WIDTH);
+        }
+
+        let (wide_sb_cols, wide_sb_w) = live_card_dimensions(453.0, 14.0);
+        assert!(wide_sb_cols >= 2 && wide_sb_w >= LIVE_CARD_MIN_WIDTH);
+
+        let (narrow_cols, narrow_w) = live_card_dimensions(300.0, 14.0);
+        assert_eq!(narrow_cols, 1);
+        assert_eq!(narrow_w, 300.0);
     }
 }

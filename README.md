@@ -2,11 +2,11 @@
 
 Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，可通过 UID、个人空间或直播间链接添加关注。
 
-**1.0.5 预发布** · **macOS 14+ / Android 13+** · **Arch Linux x86_64**
+**1.0.5 预发布** · **macOS 14+ / Android 13+** · **Arch Linux 1.0.6**
 
-[macOS 1.0.5 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 1.0.5 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-Android.apk) · [Arch Linux 1.0.5 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/live-watcher-1.0.5-1-x86_64.pkg.tar.zst)
+[macOS 1.0.5 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 1.0.5 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-Android.apk) · [Arch Linux 1.0.6 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst)
 
-[1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
+[1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [Arch 1.0.6 预发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.6) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
 
 ## 界面预览
 

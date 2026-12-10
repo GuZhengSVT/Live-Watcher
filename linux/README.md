@@ -4,17 +4,17 @@ Live Watcher 是一款 macOS 菜单栏应用，用来跟踪 B 站主播的直播
 Linux 移植：界面使用 **egui / eframe 0.37（glow/OpenGL 后端）**，托盘使用
 **ksni**（StatusNotifierItem），通知走 **notify-rust**，HTTP 通过
 **reqwest + rustls**。不需要登录 B 站，只读取公开接口。二进制名为
-`live-watcher`，版本 1.0.5，许可证 GPL-3.0-or-later。
+`live-watcher`，版本 1.0.6，许可证 GPL-3.0-or-later。
 
 GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公开接口、ICS 周表、
 配置读写、通知规则）位于与 Android 共用的 [Rust 核心](../shared/rust/)。
 
 ## 安装
 
-下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/live-watcher-1.0.5-1-x86_64.pkg.tar.zst)，执行：
+下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst)，执行：
 
 ```sh
-sudo pacman -U live-watcher-1.0.5-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
 ```
 
 ## 已实现功能
@@ -122,7 +122,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 | 文件 | 作用 |
 | --- | --- |
 | `PKGBUILD` | 包名 `live-watcher`，从本地源码包构建 |
-| `make-source.sh` | 生成 `live-watcher-1.0.5.tar.gz`（顶层 `live-watcher-rs/`）并调用 makepkg |
+| `make-source.sh` | 生成 `live-watcher-1.0.6.tar.gz`（顶层 `live-watcher-rs/`）并调用 makepkg |
 | `live-watcher.desktop` | 桌面入口 |
 | `live-watcher.svg` / `live-watcher.png` | 棕色卡通鱿鱼图标（板栗 Q 版，256×256） |
 
@@ -130,7 +130,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 cd linux/packaging
 ./make-source.sh            # 生成源码包并构建/测试/打包
 ./make-source.sh --no-build # 只生成源码包
-sudo pacman -U live-watcher-1.0.5-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
 ```
 
 `source` 指向本地 tarball，因此 `sha256sums=('SKIP')`，仅用于本地打包；
