@@ -39,6 +39,7 @@ import com.guzhengsvt.livewatcher.eink.core.TimelineViewData
 import com.guzhengsvt.livewatcher.eink.data.LinkOpener
 import com.guzhengsvt.livewatcher.eink.data.StationRepository
 import com.guzhengsvt.livewatcher.eink.data.WatchWorker
+import com.guzhengsvt.livewatcher.sync.WebDavSync
 import java.io.ByteArrayOutputStream
 import java.time.LocalTime
 import java.time.ZoneId
@@ -97,6 +98,7 @@ internal class MainActivity : ComponentActivity(), EinkHost {
     private var importDraft: EinkImportDraft? = null
     private var configStatus: String? = null
     private var configError: String? = null
+    private val webDav by lazy { WebDavSync(this, StationRepository) }
     private var requestedNotificationPermission: Boolean = false
 
     private var pollJob: Job? = null
@@ -380,10 +382,18 @@ internal class MainActivity : ComponentActivity(), EinkHost {
             }
             reloadTimelineData()
             renderCurrent()
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                webDav.foreground(::appliedWebDav)
+            }
         }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    webDav.state.collect {
+                        if (activePage == Page.Settings && settingsSection == SettingsSection.WebDav) renderCurrent()
+                    }
+                }
                 launch {
                     StationRepository.station.collect { st ->
                         val intervalChanged = station.preferences.interval != st.preferences.interval
@@ -421,6 +431,11 @@ internal class MainActivity : ComponentActivity(), EinkHost {
                 }
             }
         }
+    }
+
+    private fun appliedWebDav() {
+        reloadTimelineData()
+        refreshInternal(force = true)
     }
 
     private fun restartPollingLoop() {
@@ -607,6 +622,12 @@ internal class MainActivity : ComponentActivity(), EinkHost {
                     importDraft = importDraft,
                     configStatus = configStatus,
                     configError = configError,
+                    davState = webDav.state.value,
+                    onWebDav = { action, account, password ->
+                        lifecycleScope.launch {
+                            if (webDav.execute(action, account, password)) appliedWebDav()
+                        }
+                    },
                     busy = busy,
                     onSelectSection = { next ->
                         settingsSection = next

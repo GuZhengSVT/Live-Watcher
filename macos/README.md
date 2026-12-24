@@ -1,6 +1,6 @@
 # Live Watcher macOS 使用说明
 
-Live Watcher 支持 macOS 14 及以上。从 [macOS 1.0.5 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-macOS-universal.dmg) 下载 DMG，打开后将 **Live Watcher** 拖到 **Applications（应用程序）**。启动后，可从 macOS 菜单栏选择「打开 Live Watcher」进入主界面。
+Live Watcher 支持 macOS 14 及以上。下载 [macOS 1.0.5 WebDAV 预发布版通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg)，打开后将 **Live Watcher** 拖到 **Applications（应用程序）**。启动后，可从 macOS 菜单栏选择「打开 Live Watcher」进入主界面。
 
 1.0.5 延续 Apple Development 签名，未经过 Apple 公证。若系统拦截首次启动，可查看 Apple 的说明。 [Apple 的安全设置说明](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 
@@ -37,6 +37,8 @@ Live Watcher 支持 macOS 14 及以上。从 [macOS 1.0.5 通用 DMG](https://gi
 在「设置 → 外观」中，可以在「跟随系统」「日间」「黑暗」之间切换，选择奶绿、纯白、纯黑、Claude 风格或冬季配色，并把字号调为 12–22 pt。选择纯白或纯黑会分别切换到日间或黑暗模式。
 
 ## 配置导入导出
+
+跨设备同步可使用「设置 → [WebDAV 同步](../README.md#webdav-同步)」。密码保存在本机钥匙串中。自动同步在主应用运行期间执行，退出后的后台检测助手不处理同步。
 
 在「设置 → 配置导入导出」中，勾选要备份的项目，再点「导出所选项目…」保存 JSON 文件。关注的主播、主播单独提醒、全局检测与提醒、软件外观、周表订阅与时间线显示可以分别选择。
 

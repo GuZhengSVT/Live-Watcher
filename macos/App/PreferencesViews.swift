@@ -79,7 +79,7 @@ struct FollowSheet: View {
 }
 
 struct SettingsPanel: View {
-    private enum Tab: Hashable { case notifications, appearance, configuration }
+    private enum Tab: Hashable { case notifications, appearance, configuration, webDAV }
 
     @ObservedObject var monitor: Monitor
     @Environment(\.colorScheme) private var scheme
@@ -114,6 +114,13 @@ struct SettingsPanel: View {
                 .frame(width: 560, height: 420)
                 .tabItem { Label("导入导出", systemImage: "arrow.up.arrow.down.circle") }
                 .tag(Tab.configuration)
+
+            WebDAVControls(monitor: monitor)
+                .scaledFont(.body)
+                .tint(theme.accent)
+                .frame(width: 560, height: 490)
+                .tabItem { Label("WebDAV 同步", systemImage: "icloud") }
+                .tag(Tab.webDAV)
         }
         .scaledFont(.body)
         .tint(theme.accent)

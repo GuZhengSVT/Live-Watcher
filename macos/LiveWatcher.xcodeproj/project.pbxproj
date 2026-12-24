@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2DAD5D41884C4BDD98B9E053 /* WebDAV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A474AA83C44654B0AFA344 /* WebDAV.swift */; };
+		65669681DD544FBA983F3598 /* WebDAVHTTP.m in Sources */ = {isa = PBXBuildFile; fileRef = DA6E5A00A46F46E18856D970 /* WebDAVHTTP.m */; };
 		030631888EF4433AA6E99382 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BA28C68F7BA782B25D03324C /* Assets.xcassets */; };
 		08294EEADDBB2CAE61E5A2CF /* LiveWatcherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7252B88E870F8E1D3267159A /* LiveWatcherApp.swift */; };
 		105655EFF9DBBEFE3695D86E /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC58ED3B864461FB845290F4 /* Palette.swift */; };
@@ -99,6 +101,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		30A474AA83C44654B0AFA344 /* WebDAV.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebDAV.swift; sourceTree = "<group>"; };
+		DA6E5A00A46F46E18856D970 /* WebDAVHTTP.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WebDAVHTTP.m; sourceTree = "<group>"; };
+		5FC4DC0CDFB54E1893986359 /* WebDAVHTTP.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WebDAVHTTP.h; sourceTree = "<group>"; };
 		11BEEEE56DB7C0040A0556CE /* Monitor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Monitor.swift; sourceTree = "<group>"; };
 		D7D5DEFA23B94BDF8A1CF010 /* Artwork.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Artwork.swift; sourceTree = "<group>"; };
 		2CAEECD589C4AA7B4330E974 /* StationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StationTests.swift; sourceTree = "<group>"; };
@@ -219,6 +224,9 @@
 				D7D5DEFA23B94BDF8A1CF010 /* Artwork.swift */,
 				D878CC0C69E2BDC602F1F3D8 /* PreferencesViews.swift */,
 				2E05CB813B2E43DE9BCF4831 /* ConfigurationBackup.swift */,
+				30A474AA83C44654B0AFA344 /* WebDAV.swift */,
+				5FC4DC0CDFB54E1893986359 /* WebDAVHTTP.h */,
+				DA6E5A00A46F46E18856D970 /* WebDAVHTTP.m */,
 				BA28C68F7BA782B25D03324C /* Assets.xcassets */,
 			);
 			name = App;
@@ -437,6 +445,8 @@
 				F913FC2136D448448E0F9D6E /* Artwork.swift in Sources */,
 				835AC3BE53A3B85A80B81ECE /* PreferencesViews.swift in Sources */,
 				A0BB7DC2630B4715BA85B341 /* ConfigurationBackup.swift in Sources */,
+				2DAD5D41884C4BDD98B9E053 /* WebDAV.swift in Sources */,
+				65669681DD544FBA983F3598 /* WebDAVHTTP.m in Sources */,
 				FD47480DF97469A6BC1D67C0 /* Bilibili.swift in Sources */,
 				105655EFF9DBBEFE3695D86E /* Palette.swift in Sources */,
 				902A142659D943C29F7A4EEE /* Schedules.swift in Sources */,
@@ -616,6 +626,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
+				OTHER_LDFLAGS = "$(inherited) -lcurl";
+				SWIFT_OBJC_BRIDGING_HEADER = "App/WebDAVHTTP.h";
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
@@ -763,6 +775,8 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				INFOPLIST_FILE = "Config/App-Info.plist";
+				OTHER_LDFLAGS = "$(inherited) -lcurl";
+				SWIFT_OBJC_BRIDGING_HEADER = "App/WebDAVHTTP.h";
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;

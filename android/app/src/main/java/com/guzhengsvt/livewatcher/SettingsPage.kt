@@ -57,6 +57,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.guzhengsvt.livewatcher.sync.DavAccount
+import com.guzhengsvt.livewatcher.sync.DavAction
+import com.guzhengsvt.livewatcher.sync.DavState
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -70,6 +73,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
 import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Notifications
@@ -86,6 +90,7 @@ internal enum class SettingsSection(val title: String) {
     Widgets("桌面小部件"),
     Detection("检测与提醒"),
     Configuration("导入导出"),
+    WebDav("WebDAV 同步"),
     About("关于"),
 }
 
@@ -122,6 +127,8 @@ internal fun SettingsPage(
     importDraft: ImportDraft?,
     configStatus: String?,
     configError: String?,
+    davState: DavState,
+    onWebDav: (DavAction, DavAccount, String) -> Unit,
     busy: Boolean,
     onExport: (List<String>) -> Unit,
     onPickImportFile: () -> Unit,
@@ -198,6 +205,7 @@ internal fun SettingsPage(
                         onClearFeedback = onClearConfigFeedback,
                     )
 
+                    SettingsSection.WebDav -> WebDavSettings(davState, onWebDav)
                     SettingsSection.About -> AboutSettings()
                 }
             }
@@ -285,6 +293,14 @@ private fun SettingsRoot(
                 title = "导入导出",
                 summary = "与 macOS、Linux 版配置互通",
                 onClick = { onSelect(SettingsSection.Configuration) },
+            )
+            GroupedDivider(startPadding = 44.dp)
+            SettingsRow(
+                symbol = MiuixIcons.Symbol.CloudFill,
+                badgeColor = Color(0xFF007AFF),
+                title = "WebDAV 同步",
+                summary = "跨设备同步关注、提醒、外观和周表",
+                onClick = { onSelect(SettingsSection.WebDav) },
             )
             GroupedDivider(startPadding = 44.dp)
             SettingsRow(

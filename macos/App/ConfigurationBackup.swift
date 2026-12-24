@@ -77,6 +77,23 @@ struct ConfigurationBackup: Codable {
 
     var hasStationData: Bool { !scopes.subtracting([.schedules]).isEmpty }
 
+    // The reminder list already contains one entry per followed UID. Exclude
+    // server-managed profile fields, live ordering and refreshed calendar data.
+    func syncIdentity() throws -> Data {
+        guard scopes == Set(Scope.allCases),
+              Set(followed?.map(\.uid) ?? []) == Set(channelReminders?.map(\.uid) ?? []) else {
+            throw WatchError.message("同步需要包含全部五项且关注与提醒匹配的完整配置。")
+        }
+        var copy = self
+        copy.followed = nil
+        copy.channelReminders = channelReminders?.sorted { $0.uid < $1.uid }
+        copy.schedules = schedules?.sorted { $0.url.absoluteString < $1.url.absoluteString }.map {
+            Schedule(url: $0.url, channelID: $0.channelID, updated: Date(timeIntervalSinceReferenceDate: 0),
+                     text: "", showsOnTimeline: $0.showsOnTimeline)
+        }
+        return try copy.encoded()
+    }
+
     init(scopes: Set<Scope>, station: Station, schedules: [Schedule]?) {
         let prefs = station.preferences
         if scopes.contains(.followed) { followed = station.channels.map { Followed($0.room) } }
@@ -119,12 +136,16 @@ struct ConfigurationBackup: Codable {
         return backup
     }
 
-    func merging(into station: Station) throws -> (station: Station, skippedReminders: Int) {
+    func merging(into station: Station, mirror: Bool = false) throws -> (station: Station, skippedReminders: Int) {
         var next = station
         if let followed {
             guard followed.allSatisfy({ $0.uid > 0 && $0.roomID > 0 }),
                   Set(followed.map(\.uid)).count == followed.count else {
                 throw WatchError.message("关注列表包含无效或重复的主播。")
+            }
+            if mirror {
+                let ids = Set(followed.map(\.uid))
+                next.channels.removeAll { !ids.contains($0.id) }
             }
             let existing = Set(next.channels.map(\.id))
             let now = Date()

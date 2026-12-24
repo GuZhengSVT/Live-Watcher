@@ -299,12 +299,31 @@ impl ScheduleStore {
         &self,
         schedules: &[Schedule],
     ) -> Result<ConfigurationImport> {
+        self.prepare_configuration(schedules, false)
+    }
+
+    pub fn prepare_configuration_sync(
+        &self,
+        schedules: &[Schedule],
+    ) -> Result<ConfigurationImport> {
+        self.prepare_configuration(schedules, true)
+    }
+
+    fn prepare_configuration(
+        &self,
+        schedules: &[Schedule],
+        mirror: bool,
+    ) -> Result<ConfigurationImport> {
         if let Some(error) = &self.storage_error {
             return Err(WatchError::message(error.clone()));
         }
         let mut next = ConfigurationImport {
             subscriptions: self.subscriptions.clone(),
-            hidden_sources: self.hidden_sources.clone(),
+            hidden_sources: if mirror {
+                BTreeSet::new()
+            } else {
+                self.hidden_sources.clone()
+            },
         };
         let mut urls = BTreeSet::new();
         for schedule in schedules {
@@ -339,6 +358,10 @@ impl ScheduleStore {
             } else {
                 next.hidden_sources.insert(source);
             }
+        }
+        if mirror {
+            next.subscriptions
+                .retain(|feed| urls.contains(&feed.record.url));
         }
         Ok(next)
     }

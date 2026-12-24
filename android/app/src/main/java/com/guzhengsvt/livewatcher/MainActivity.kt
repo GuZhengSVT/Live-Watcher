@@ -46,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.guzhengsvt.livewatcher.sync.WebDavSync
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -130,6 +131,8 @@ private fun StationScreen(station: Station, dark: Boolean) {
     var importDraft by remember { mutableStateOf<ImportDraft?>(null) }
     var configStatus by remember { mutableStateOf<String?>(null) }
     var configError by remember { mutableStateOf<String?>(null) }
+    val webDav = remember { WebDavSync(context, Repository) }
+    val davState by webDav.state.collectAsStateWithLifecycle()
 
     fun show(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     fun askNotifications() {
@@ -280,6 +283,15 @@ private fun StationScreen(station: Station, dark: Boolean) {
         loadError = Repository.run(context, command("load")).error
         loaded = loadError == null
         withContext(Dispatchers.IO) { LiveWidget.publishPreviews(context) }
+    }
+    fun appliedWebDav() {
+        timelineVersion++
+        refresh(true)
+    }
+    LaunchedEffect(lifecycle, loaded, loadError) {
+        if (loaded || loadError != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            webDav.foreground(::appliedWebDav)
+        }
     }
     LaunchedEffect(loaded, timelineRead, station.channels.isNotEmpty(), station.preferences.interval, timeline.feeds.isNotEmpty()) {
         if (loaded && (station.channels.isNotEmpty() || timelineRead)) {
@@ -466,6 +478,12 @@ private fun StationScreen(station: Station, dark: Boolean) {
                         importDraft = importDraft,
                         configStatus = configStatus,
                         configError = configError,
+                        davState = davState,
+                        onWebDav = { action, account, password ->
+                            scope.launch {
+                                if (webDav.execute(action, account, password)) appliedWebDav()
+                            }
+                        },
                         busy = busy,
                         onExport = { scopes ->
                             perform(

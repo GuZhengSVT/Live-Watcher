@@ -4,6 +4,8 @@ plugins {
 }
 
 android {
+    sourceSets.getByName("main").kotlin.directories.add("../../shared/android")
+    sourceSets.getByName("main").res.directories.add("../../shared/android/res")
     namespace = "com.guzhengsvt.livewatcher.eink"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }

@@ -2,9 +2,11 @@
 
 Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，可通过 UID、个人空间或直播间链接添加关注。
 
-**1.0.5 预发布** · **macOS 14+ / Android 13+** · **Arch Linux 1.0.6**
+**[WebDAV 预发布版](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5-webdav.1)** · macOS 14+ / Android 13+ / Android 墨水屏版 8.0+
 
-[macOS 1.0.5 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 1.0.5 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5/Live-Watcher-1.0.5-Android.apk) · [Arch Linux 1.0.6 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst)
+[macOS 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android.apk) · [Android 墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android-EInk.apk)
+
+三个安装包内的版本号均为 1.0.5。Linux 的 WebDAV 功能可从[当前源码构建](linux/README.md#构建)。此前发布的 [Arch Linux 1.0.6 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst) 尚未包含此功能。
 
 [1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [Arch 1.0.6 预发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.6) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
 
@@ -29,6 +31,20 @@ Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒
 - **周表订阅**：支持 HTTPS 和 webcal 日历链接，在时间线汇总日程。
 - **外观**：支持日间、黑暗及跟随系统模式、五种配色和字号调整。
 - **桌面小组件**：小、中、大三种尺寸，显示正在直播的主播。
+
+## WebDAV 同步
+
+macOS、Android、Android 墨水屏版和 Linux 都可以在「设置 → WebDAV 同步」中使用同一份配置。同步包含关注列表、单独提醒、全局检测与提醒、外观、周表订阅与时间线显示。设备专属选项和 WebDAV 凭据留在本机。
+
+1. 在已有配置的设备上填写 WebDAV 目录、用户名和应用密码，点击「立即同步」。支持 `https://` 和 `http://`，可以指定端口。目录必须已存在，默认文件名为 `LiveWatcher-config.json`，也可以直接填写以 `.json` 结尾的完整文件地址。
+2. 在其他设备上填写同一地址，选择「下载远端」并确认。**下载会替换本机的五项配置，之后取消关注和移除周表也会同步。** 如需合并两份不同的列表，请先用「导入导出」合并，再用「上传本机」更新远端。
+3. 首次同步成功后，可开启「自动同步」并保存。桌面版在应用启动时和运行期间每 5 分钟同步，Android 两版在进入前台时和前台每 5 分钟同步。默认关闭。
+
+「立即同步」会同步有改动的一端。首次遇到不同的远端配置，或两端都有改动时，应用会暂停同步。选择「上传本机」保留本机版本，选择「下载远端」保留远端版本。服务器未提供可用于防止覆盖的文件版本信息时，需手动确认上传。「清除连接」只移除本机的 WebDAV 设置和密码。
+
+**建议使用 HTTPS。** HTTP 会明文传输账号、密码和配置，应用不会自动从 HTTPS 降级到 HTTP。切换协议、地址或用户名后请重新输入密码。
+
+远端 JSON 包含周表链接与缓存日历，请使用私有目录。单个文件上限为 16 MiB。服务器需支持 GET 和 PUT，使用账号登录时需支持 Basic 认证。请直接填写最终地址，应用不会跟随重定向。
 
 ## Arch Linux 移植版
 

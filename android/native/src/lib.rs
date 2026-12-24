@@ -93,6 +93,9 @@ enum Command {
     InspectBackup {
         backup: String,
     },
+    SyncConfiguration {
+        backup: String,
+    },
     Import {
         backup: String,
         #[serde(default)]
@@ -459,6 +462,14 @@ async fn execute(directory: &Path, command: Command) -> Result<Response> {
                 .collect();
             response.data = json!({ "scopes": ordered });
             false
+        }
+        Command::SyncConfiguration { backup } => {
+            let parsed = ConfigurationBackup::read(backup.as_bytes())?;
+            station = parsed.sync_station(&station, Timestamp::now())?;
+            let mut store = schedule_store();
+            let imported = store.prepare_configuration_sync(parsed.schedules().unwrap_or_default())?;
+            store.import_configuration(imported)?;
+            true
         }
         Command::Import { backup, scopes } => {
             let parsed = ConfigurationBackup::read(backup.as_bytes())?

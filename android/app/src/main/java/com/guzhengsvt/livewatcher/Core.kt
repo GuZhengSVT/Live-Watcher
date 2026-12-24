@@ -20,6 +20,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.await
+import com.guzhengsvt.livewatcher.sync.DavData
+import com.guzhengsvt.livewatcher.sync.DavError
+import com.guzhengsvt.livewatcher.sync.checkUnchanged
 import java.io.File
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -254,13 +257,28 @@ internal object NativeCore {
     external fun call(directory: String, payload: String): String
 }
 
-internal object Repository {
+internal object Repository : DavData {
     private val lock = Mutex()
     private val state = MutableStateFlow(Station())
     val station = state.asStateFlow()
     private var detectionAttempt = 0L
 
     fun storage(context: Context) = File(context.filesDir, "live-watcher")
+
+    private fun fullConfiguration(context: Context): String {
+        val response = execute(context, command("export"))
+        return (response.data as? JsonPrimitive)?.content
+            ?: throw DavError(response.error ?: "无法读取本机配置。")
+    }
+
+    override suspend fun snapshot(context: Context) = lock.withLock { fullConfiguration(context) }
+
+    override suspend fun replace(context: Context, json: String, expectedHash: String) = lock.withLock {
+        checkUnchanged(fullConfiguration(context), expectedHash)
+        val result = execute(context, command("syncConfiguration", "backup" to JsonPrimitive(json)))
+        result.error?.let { throw DavError(it) }
+        fullConfiguration(context)
+    }
 
     suspend fun run(context: Context, command: JsonObject): CoreResponse =
         withContext(Dispatchers.IO) { lock.withLock { execute(context.applicationContext, command) } }

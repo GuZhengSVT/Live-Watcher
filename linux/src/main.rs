@@ -6,6 +6,7 @@ mod notify;
 mod theme;
 mod tray;
 mod ui;
+mod webdav;
 
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};

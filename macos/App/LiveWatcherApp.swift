@@ -6,6 +6,7 @@ struct LiveWatcherApp: App {
     @NSApplicationDelegateAdaptor(NotificationDelegate.self) private var delegate
     @StateObject private var monitor = Monitor()
     @StateObject private var schedules = ScheduleStore()
+    @StateObject private var webDAV = WebDAVSync()
     @Environment(\.openWindow) private var openWindow
 
     private var appearance: Appearance { monitor.station.preferences.appearance }
@@ -15,7 +16,11 @@ struct LiveWatcherApp: App {
             Dashboard(monitor: monitor)
                 .environmentObject(schedules)
                 .environment(\.watcherAppearance, appearance)
-                .task { monitor.start(); schedules.start() }
+                .task {
+                    monitor.start()
+                    schedules.start()
+                    webDAV.start(monitor: monitor, schedules: schedules)
+                }
                 .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
                     Task { await monitor.refresh() }
                 }
@@ -29,6 +34,7 @@ struct LiveWatcherApp: App {
         Settings {
             SettingsPanel(monitor: monitor)
                 .environmentObject(schedules)
+                .environmentObject(webDAV)
                 .environment(\.watcherAppearance, appearance)
         }
         MenuBarExtra {
@@ -50,7 +56,11 @@ struct LiveWatcherApp: App {
             Button("退出 Live Watcher") { NSApp.terminate(nil) }
         } label: {
             Label("Live Watcher", systemImage: monitor.station.live.isEmpty ? "antenna.radiowaves.left.and.right" : "dot.radiowaves.left.and.right")
-                .task { monitor.start(); schedules.start() }
+                .task {
+                    monitor.start()
+                    schedules.start()
+                    webDAV.start(monitor: monitor, schedules: schedules)
+                }
         }
     }
 }

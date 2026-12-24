@@ -2,8 +2,11 @@
 
 面向低端墨水屏与老版本 Android 设备的独立移植版（参考设备：汉王 PA6 · RK3566 / Android 11 / 2 GB RAM / 256 灰阶墨水屏）。纯 Kotlin 与原生 Android Views 实现，无 Compose、Miuix 或 Rust 原生动态库依赖，支持 **Android 8.0 (API 26) 及以上**，全架构通用 APK。
 
+[下载 Live Watcher 1.0.5 墨水屏版 WebDAV 预发布 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android-EInk.apk)
+
 ## 特性与墨水屏优化
 
+- **[WebDAV 同步](../README.md#webdav-同步)** 支持与其他客户端同步五项配置，密码由 Android Keystore 保护。反色、翻页、纯文字模式和看板选项留在本机。
 - **高对比黑白视图**：默认白底纯黑描边界面，禁用过渡动画、水波纹、阴影与渐变模糊；支持在设置中切换「高对比反色模式（黑底白字）」与 12–22 pt 步进字号。
 - **桌面看板（桌搭模式）**：大号时钟、直播中主播、7 天内近期日程，横屏自动切换左右分栏，支持屏幕常亮与全屏沉浸展示。
 - **离散翻页与硬件按键**：支持音量键（+/-）、翻页键或方向键切换分页；提供「清残」按钮及可配置的自动全刷清残影周期。

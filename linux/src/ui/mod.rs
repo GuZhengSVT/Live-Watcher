@@ -6,4 +6,5 @@ pub mod dialogs;
 pub mod icons;
 pub mod schedule;
 pub mod settings;
+pub mod webdav;
 pub mod widget;

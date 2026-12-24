@@ -120,20 +120,19 @@ final class Monitor: ObservableObject {
         return try StationStore.load()
     }
 
-    func importConfiguration(_ backup: ConfigurationBackup) throws -> Int {
+    func importConfiguration(_ backup: ConfigurationBackup, mirror: Bool = false) throws -> Int {
         start()
         let (before, after, skippedReminders) = try commit { state in
-            let result = try backup.merging(into: state)
+            let result = try backup.merging(into: state, mirror: mirror)
             state = result.station
             return result.skippedReminders
         }
-        let addedChannels = after.channels.count > before.channels.count
+        let previous = Set(before.channels.map(\.id))
+        let addedChannels = after.channels.contains { !previous.contains($0.id) }
         let requestAuthorization = after.preferences.alerts && (addedChannels || !before.preferences.alerts)
         if requestAuthorization { Task { await requestAuthorizationIfNeeded() } }
-        if addedChannels {
-            StationRefresh.reloadWidget()
-            Task { await refresh() }
-        }
+        if before.channels != after.channels { StationRefresh.reloadWidget() }
+        if addedChannels { Task { await refresh() } }
         return skippedReminders
     }
 

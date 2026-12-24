@@ -45,6 +45,7 @@ depends=(
 )
 makedepends=('cargo')
 optdepends=(
+  'libsecret: 用 secret-tool 将 WebDAV 密码保存在桌面密钥环'
   'noto-fonts-cjk: 中日韩字体，界面和主播名中的中文需要系统已安装 CJK 字体'
   'dunst: 桌面通知守护进程（也可使用 mako 或桌面自带实现）'
   'gnome-shell-extension-appindicator: GNOME 下的 StatusNotifier 托盘支持'

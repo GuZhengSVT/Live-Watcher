@@ -24,6 +24,9 @@ import com.guzhengsvt.livewatcher.eink.core.prettyWireJson
 import com.guzhengsvt.livewatcher.eink.core.swiftElapsed
 import com.guzhengsvt.livewatcher.eink.core.swiftNow
 import com.guzhengsvt.livewatcher.eink.core.wireJson
+import com.guzhengsvt.livewatcher.sync.DavData
+import com.guzhengsvt.livewatcher.sync.DavError
+import com.guzhengsvt.livewatcher.sync.checkUnchanged
 import java.io.File
 import java.time.ZoneId
 import java.util.UUID
@@ -40,7 +43,7 @@ internal data class OpResult<T>(
     val error: String? = null,
 )
 
-internal object StationRepository {
+internal object StationRepository : DavData {
     private val lock = Mutex()
     private val bilibili = BilibiliClient()
 
@@ -456,6 +459,39 @@ internal object StationRepository {
                 }
             }
         }
+
+    private fun fullConfiguration(context: Context): String {
+        val config = ConfigurationBackup.fromStation(
+            loadStationFromDisk(context), openScheduleStore(context).configurationSchedules(), BackupScope.entries.toSet(),
+        )
+        return prettyWireJson.encodeToString(ConfigurationBackup.serializer(), config)
+    }
+
+    override suspend fun snapshot(context: Context) = lock.withLock { fullConfiguration(context) }
+
+    override suspend fun replace(context: Context, json: String, expectedHash: String): String = lock.withLock {
+        checkUnchanged(fullConfiguration(context), expectedHash)
+        try {
+            val config = ConfigurationBackup.read(json.toByteArray())
+            if (config.scopes().size != BackupScope.entries.size) throw DavError("同步需要完整配置。")
+            val ids = config.followed.orEmpty().map { it.uid }.toSet()
+            if (ids != config.channelReminders.orEmpty().map { it.uid }.toSet()) {
+                throw DavError("关注列表和单独提醒不匹配。")
+            }
+            val appearance = requireNotNull(config.appearance)
+            if (appearance.mode !in setOf("system", "light", "dark") ||
+                appearance.palette !in setOf("mint", "white", "black", "claude", "winter")
+            ) throw DavError("远端外观设置无效。")
+            val (merged, _) = config.mergeStation(loadStationFromDisk(context), swiftNow())
+            val store = openScheduleStore(context)
+            val update = store.prepareConfigurationImport(requireNotNull(config.schedules), mirror = true)
+            store.importConfiguration(update)
+            _station.value = saveStationToDisk(context, merged.copy(channels = merged.channels.filter { it.id in ids }))
+            fullConfiguration(context)
+        } catch (error: WatchException) {
+            throw DavError(error.message ?: "无法应用远端配置。")
+        }
+    }
 
     suspend fun exportBackup(context: Context, scopeKeys: Set<String>): OpResult<String> =
         withContext(Dispatchers.IO) {

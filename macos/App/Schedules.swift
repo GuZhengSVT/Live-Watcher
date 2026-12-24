@@ -184,9 +184,13 @@ final class ScheduleStore: ObservableObject {
     }
 
     func prepareConfigurationImport(_ schedules: [ConfigurationBackup.Schedule]) throws -> ConfigurationImport {
+        try prepareConfiguration(schedules, mirror: false)
+    }
+
+    func prepareConfiguration(_ schedules: [ConfigurationBackup.Schedule], mirror: Bool) throws -> ConfigurationImport {
         start()
         if let storageError { throw WatchError.message(storageError) }
-        var next = ConfigurationImport(subscriptions: subscriptions, hiddenSources: hiddenTimelineSources)
+        var next = ConfigurationImport(subscriptions: subscriptions, hiddenSources: mirror ? [] : hiddenTimelineSources)
         var urls: Set<URL> = []
         for schedule in schedules {
             let url = try ScheduleDocument.url(from: schedule.url.absoluteString)
@@ -206,6 +210,7 @@ final class ScheduleStore: ObservableObject {
             if schedule.showsOnTimeline { next.hiddenSources.remove(subscription.timelineSourceID) }
             else { next.hiddenSources.insert(subscription.timelineSourceID) }
         }
+        if mirror { next.subscriptions.removeAll { !urls.contains($0.record.url) } }
         return next
     }
 

@@ -11,6 +11,8 @@ GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公�
 
 ## 安装
 
+如需使用 WebDAV 同步，请[从当前源码构建](#构建)。下方的 1.0.6 安装包发布于此功能加入之前。
+
 下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst)，执行：
 
 ```sh
@@ -102,6 +104,7 @@ env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET live-watcher
 | 关注列表、偏好设置 | `$XDG_CONFIG_HOME/live-watcher/station.json` |
 | 周表订阅与缓存 | `$XDG_CONFIG_HOME/live-watcher/schedules.json` |
 | 时间线中隐藏的来源 | `$XDG_CONFIG_HOME/live-watcher/timeline-hidden.json` |
+| WebDAV 地址、用户名及同步记录 | `$XDG_CONFIG_HOME/live-watcher/webdav.json` |
 | 主播头像缓存 | `$XDG_CACHE_HOME/live-watcher/avatars/` |
 
 `station.json` 的字段（snake_case 房间字段、2001-01-01 起的秒数时间戳）与
@@ -110,6 +113,8 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 崩溃不会留下写坏的配置。
 
 ## 与 macOS 交换配置
+
+在「设置 → [WebDAV 同步](../README.md#webdav-同步)」中配置同步。安装 `libsecret` 并启用桌面密钥环后，应用通过 `secret-tool` 保存密码。密钥环不可用时，密码只在本次运行期间有效。
 
 打开「设置 → 导入与导出」，填入配置文件路径。导出时选择项目，并指定一个新文件名。导入时先读取文件，再勾选要应用的项目。macOS 和 Android 导出的 JSON 可在此直接导入，Arch 导出的 JSON 也可在另外两个平台的设置中导入。
 

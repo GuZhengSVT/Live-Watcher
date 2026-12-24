@@ -11,6 +11,8 @@ val ndkRelease = "28.2.13676358"
 val supportedAbis = listOf("arm64-v8a", "x86_64")
 
 android {
+    sourceSets.getByName("main").kotlin.directories.add("../../shared/android")
+    sourceSets.getByName("main").res.directories.add("../../shared/android/res")
     namespace = "com.guzhengsvt.livewatcher"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }

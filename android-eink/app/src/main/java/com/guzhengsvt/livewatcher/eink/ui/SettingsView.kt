@@ -15,6 +15,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.widget.doAfterTextChanged
 import com.guzhengsvt.livewatcher.eink.BuildConfig
 import com.guzhengsvt.livewatcher.eink.R
 import com.guzhengsvt.livewatcher.eink.core.BackupScope
@@ -23,12 +24,17 @@ import com.guzhengsvt.livewatcher.eink.core.Preferences
 import com.guzhengsvt.livewatcher.eink.data.EinkImageLoader
 import com.guzhengsvt.livewatcher.eink.data.LinkOpener
 import com.guzhengsvt.livewatcher.eink.data.LiveNotifier
+import com.guzhengsvt.livewatcher.sync.DavAccount
+import com.guzhengsvt.livewatcher.sync.DavAction
+import com.guzhengsvt.livewatcher.sync.DavState
+import com.guzhengsvt.livewatcher.sync.HTTP_WARNING
 import kotlin.math.roundToInt
 
 internal enum class SettingsSection(val title: String) {
     Display("墨水屏显示与操控"),
     Detection("检测与提醒"),
     Configuration("导入导出"),
+    WebDav("WebDAV 同步"),
     About("关于与设备信息"),
 }
 
@@ -50,6 +56,10 @@ internal class SettingsView(
     private var configStatus: String? = null
     private var configError: String? = null
     private var busy: Boolean = false
+    private var davState = DavState()
+    private var davDraft = DavAccount()
+    private var davPassword = ""
+    private var onWebDav: ((DavAction, DavAccount, String) -> Unit)? = null
 
     private var exportScopes: Set<String> = BackupScope.entries.map { it.key }.toSet()
     private var importScopes: Set<String> = emptySet()
@@ -79,6 +89,8 @@ internal class SettingsView(
         importDraft: EinkImportDraft?,
         configStatus: String?,
         configError: String?,
+        davState: DavState,
+        onWebDav: (DavAction, DavAccount, String) -> Unit,
         busy: Boolean,
         onSelectSection: (SettingsSection?) -> Unit,
         onSavePreferences: (Preferences) -> Unit,
@@ -102,6 +114,12 @@ internal class SettingsView(
         }
         this.configStatus = configStatus
         this.configError = configError
+        if (sectionChanged || davState.account != this.davState.account) {
+            davDraft = davState.account
+            davPassword = ""
+        }
+        this.davState = davState
+        this.onWebDav = onWebDav
         this.busy = busy
         this.onSelectSection = onSelectSection
         this.onSavePreferences = onSavePreferences
@@ -170,6 +188,7 @@ internal class SettingsView(
             SettingsSection.Display -> renderDisplaySettings(body)
             SettingsSection.Detection -> renderDetectionSettings(body)
             SettingsSection.Configuration -> renderConfigurationSettings(body)
+            SettingsSection.WebDav -> renderWebDavSettings(body)
             SettingsSection.About -> renderAboutSettings(body)
         }
 
@@ -274,6 +293,10 @@ internal class SettingsView(
         val card3 = style.card(paddingDp = 12, borderDp = 1f).apply {
             addView(navRow("导入导出", "与 macOS、Linux、Android 13+ 配置互通") {
                 onSelectSection?.invoke(SettingsSection.Configuration)
+            })
+            addView(style.divider(1f, style.palette.hairline))
+            addView(navRow("WebDAV 同步", "跨设备同步关注、提醒、外观和周表") {
+                onSelectSection?.invoke(SettingsSection.WebDav)
             })
             addView(style.divider(1f, style.palette.hairline))
             addView(navRow("关于与设备信息", "v${BuildConfig.VERSION_NAME}") {
@@ -650,6 +673,82 @@ internal class SettingsView(
                 },
             )
         }
+    }
+
+    private fun renderWebDavSettings(body: LinearLayout) {
+        val card = style.card(paddingDp = 12, borderDp = 1f)
+        val enabled = !davState.busy
+        fun field(label: String, value: String, type: Int, update: (String) -> Unit) {
+            card.addView(style.label(label, 13f, bold = true))
+            card.addView(EditText(context).apply {
+                isSingleLine = true
+                inputType = InputType.TYPE_CLASS_TEXT or type
+                isEnabled = enabled
+                isSaveEnabled = false
+                setText(value)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, style.sp(14f))
+                setTextColor(style.palette.ink)
+                background = style.boxDrawable(style.palette.surface, style.palette.strongBorder, 1.25f, 4f)
+                val pad = style.dp(8)
+                setPadding(pad, pad, pad, pad)
+                doAfterTextChanged { update(it.toString()) }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = style.dp(5)
+                bottomMargin = style.dp(10)
+            })
+        }
+        val warning = style.label(HTTP_WARNING, 13f, bold = true).apply {
+            setPadding(0, 0, 0, style.dp(8))
+        }
+        fun displayWarning(address: String) {
+            warning.visibility = if (address.trimStart().startsWith("http://", true)) View.VISIBLE else View.GONE
+        }
+        displayWarning(davDraft.address)
+        field("WebDAV 目录或 JSON 文件地址", davDraft.address, InputType.TYPE_TEXT_VARIATION_URI) {
+            davDraft = davDraft.copy(address = it)
+            displayWarning(it)
+        }
+        card.addView(warning)
+        field("用户名", davDraft.username, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) {
+            davDraft = davDraft.copy(username = it)
+        }
+        field(if (davState.hasPassword) "密码（同一账号留空沿用）" else "密码或应用密码",
+            davPassword, InputType.TYPE_TEXT_VARIATION_PASSWORD) { davPassword = it }
+        card.addView(toggleRow("自动同步", "首次手动同步后，进入前台及前台每 5 分钟同步",
+            davDraft.automatic, enabled) { davDraft = davDraft.copy(automatic = it) })
+        body.addView(card)
+        body.addView(style.label("支持 HTTPS 和 HTTP。已有目录默认使用 LiveWatcher-config.json。同步全部五项配置，取消关注和移除周表也会同步。账号和密码不写入配置文件。",
+            12f, color = style.palette.secondaryInk).apply { setPadding(0, style.dp(8), 0, 0) })
+
+        fun submit(action: DavAction) {
+            val password = davPassword
+            davPassword = ""
+            onWebDav?.invoke(action, davDraft, password)
+        }
+        fun actions(vararg items: DavAction) {
+            val row = LinearLayout(context)
+            items.forEachIndexed { index, action ->
+                row.addView(style.button(action.title, primary = action == DavAction.Sync, enabled = enabled) {
+                    if (action.confirmation == null) submit(action)
+                    else android.app.AlertDialog.Builder(context)
+                        .setMessage(action.confirmation)
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("确认${action.title}") { _, _ -> submit(action) }
+                        .show()
+                }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (index > 0) marginStart = style.dp(8)
+                })
+            }
+            body.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = style.dp(10)
+            })
+        }
+        actions(DavAction.Save, DavAction.Sync)
+        if (davState.message.isNotEmpty()) body.addView(
+            style.label(davState.message, 14f, bold = true).apply { setPadding(0, style.dp(10), 0, 0) })
+        if (davState.lastSync.isNotEmpty()) body.addView(style.label("上次同步  ${davState.lastSync}", 12f))
+        actions(DavAction.Upload, DavAction.Download)
+        actions(DavAction.Clear)
     }
 
     private fun renderAboutSettings(body: LinearLayout) {

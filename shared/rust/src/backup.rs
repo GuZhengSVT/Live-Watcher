@@ -236,6 +236,51 @@ impl ConfigurationBackup {
         self.schedules.as_deref()
     }
 
+    fn sync_uids(&self) -> Result<HashSet<i64>> {
+        if self.scopes().len() != Scope::ALL.len() {
+            return Err(WatchError::message("同步需要包含全部五项的完整配置。"));
+        }
+        let ids: HashSet<_> = self.followed.iter().flatten().map(|f| f.uid).collect();
+        let reminders: HashSet<_> = self
+            .channel_reminders
+            .iter()
+            .flatten()
+            .map(|r| r.uid)
+            .collect();
+        if ids != reminders {
+            return Err(WatchError::message("关注列表和单独提醒不匹配。"));
+        }
+        Ok(ids)
+    }
+
+    /// Profile data, live ordering and refreshed calendar text are not user edits.
+    pub fn sync_identity(&self) -> Result<Vec<u8>> {
+        self.sync_uids()?;
+        let mut reminders: Vec<_> = self.channel_reminders.iter().flatten().collect();
+        reminders.sort_by_key(|r| r.uid);
+        let mut feeds: Vec<_> = self
+            .schedules
+            .iter()
+            .flatten()
+            .map(|s| (&s.url, s.channel_id, s.shows_on_timeline))
+            .collect();
+        feeds.sort_unstable();
+        Ok(serde_json::to_vec(&(
+            &self.detection,
+            &self.appearance,
+            reminders,
+            feeds,
+        ))?)
+    }
+
+    /// Mirror removals while retaining observations and first-check protection.
+    pub fn sync_station(&self, station: &Station, now: Timestamp) -> Result<Station> {
+        let ids = self.sync_uids()?;
+        let (mut next, _) = self.merge_station(station, now)?;
+        next.channels.retain(|channel| ids.contains(&channel.id()));
+        Ok(next)
+    }
+
     pub fn merge_station(&self, station: &Station, now: Timestamp) -> Result<(Station, usize)> {
         let mut next = station.clone();
         if let Some(followed) = &self.followed {

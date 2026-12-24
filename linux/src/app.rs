@@ -50,6 +50,7 @@ pub enum SettingsTab {
     Notifications,
     Appearance,
     Backup,
+    WebDav,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,6 +142,7 @@ impl Default for WidgetState {
 }
 
 pub enum Msg {
+    WebDav(Box<crate::webdav::Completion>),
     Batch {
         rooms: HashMap<i64, Room>,
         requested: Vec<i64>,
@@ -182,7 +184,8 @@ pub struct App {
     pub search_focus: bool,
     pub settings_tab: SettingsTab,
     pub backup_settings: crate::ui::backup::BackupSettings,
-    tx: RepaintSender<Msg>,
+    pub webdav: crate::ui::webdav::WebDavSettings,
+    pub(crate) tx: RepaintSender<Msg>,
     rx: Receiver<Msg>,
     image_tx: RepaintSender<ImageEvent>,
     image_rx: Receiver<ImageEvent>,
@@ -275,6 +278,7 @@ impl App {
             search_focus: false,
             settings_tab: SettingsTab::Notifications,
             backup_settings: Default::default(),
+            webdav: Default::default(),
             tx,
             rx,
             image_tx,
@@ -331,6 +335,7 @@ impl App {
     fn poll_messages(&mut self) {
         while let Ok(message) = self.rx.try_recv() {
             match message {
+                Msg::WebDav(done) => self.finish_webdav(*done),
                 Msg::Batch {
                     rooms,
                     requested,
@@ -448,6 +453,7 @@ impl App {
     }
 
     fn tick(&mut self) {
+        self.tick_webdav();
         if !self.station.channels.is_empty()
             && !self.refreshing
             && Instant::now() >= self.next_refresh
@@ -499,8 +505,10 @@ impl App {
         if next == self.station {
             return Ok(());
         }
-        let added_channels = next.channels.len() > self.station.channels.len();
+        let previous: HashSet<_> = self.station.channels.iter().map(Channel::id).collect();
+        let added_channels = next.channels.iter().any(|ch| !previous.contains(&ch.id()));
         self.commit_station(next)?;
+        self.update_tray_live();
         self.interval_text = self.last_interval.to_string();
         self.interval_error = None;
         if added_channels {

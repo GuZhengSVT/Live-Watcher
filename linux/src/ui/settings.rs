@@ -50,6 +50,7 @@ impl App {
                     SettingsTab::Notifications => "检测与提醒",
                     SettingsTab::Appearance => "外观",
                     SettingsTab::Backup => "导入导出",
+                    SettingsTab::WebDav => "WebDAV 同步",
                 };
                 Frame::NONE
                     .fill(theme.sidebar)
@@ -65,13 +66,14 @@ impl App {
                             );
                             ui.add_space(6.0);
                             ui.horizontal(|ui| {
-                                let total_tabs_w = 246.0;
+                                let total_tabs_w = 4.0 * 76.0 + 3.0 * ui.spacing().item_spacing.x;
                                 let side = ((ui.available_width() - total_tabs_w) * 0.5).max(0.0);
                                 ui.add_space(side);
                                 for (tab, icon, label) in [
                                     (SettingsTab::Notifications, Icon::Bell, "检测与提醒"),
                                     (SettingsTab::Appearance, Icon::Paintbrush, "外观"),
                                     (SettingsTab::Backup, Icon::UpDown, "导入导出"),
+                                    (SettingsTab::WebDav, Icon::Refresh, "WebDAV 同步"),
                                 ] {
                                     let selected = self.settings_tab == tab;
                                     let (rect, resp) = ui.allocate_exact_size(
@@ -126,7 +128,7 @@ impl App {
                 let max_body_h = match self.settings_tab {
                     SettingsTab::Appearance => (viewport.height() - 180.0).clamp(220.0, 340.0),
                     SettingsTab::Backup => (viewport.height() - 180.0).clamp(240.0, 420.0),
-                    SettingsTab::Notifications => (viewport.height() - 180.0).clamp(260.0, 520.0),
+                    SettingsTab::Notifications | SettingsTab::WebDav => (viewport.height() - 180.0).clamp(260.0, 520.0),
                 };
                 egui::ScrollArea::vertical()
                     .id_salt(("settings", self.settings_tab))
@@ -142,6 +144,7 @@ impl App {
                                     SettingsTab::Notifications => self.notifications_settings(ui),
                                     SettingsTab::Appearance => self.appearance_settings(ui),
                                     SettingsTab::Backup => self.backup_settings_ui(ui),
+                                    SettingsTab::WebDav => self.webdav_settings_ui(ui),
                                 }
                             });
                     });

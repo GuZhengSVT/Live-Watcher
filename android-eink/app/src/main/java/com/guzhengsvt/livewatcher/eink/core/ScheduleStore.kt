@@ -449,10 +449,10 @@ internal class ScheduleStore(
         val hiddenSources: Set<String>,
     )
 
-    fun prepareConfigurationImport(schedules: List<BackupSchedule>): ConfigurationImport {
+    fun prepareConfigurationImport(schedules: List<BackupSchedule>, mirror: Boolean = false): ConfigurationImport {
         storageError?.let { throw WatchException(it) }
         val nextSubs = subscriptions.toMutableList()
-        val nextHidden = hiddenSources.toMutableSet()
+        val nextHidden = if (mirror) mutableSetOf() else hiddenSources.toMutableSet()
         val seenUrls = HashSet<String>()
         for (schedule in schedules) {
             val url = ScheduleDocument.urlFrom(schedule.url)
@@ -480,6 +480,7 @@ internal class ScheduleStore(
             if (idx >= 0) nextSubs[idx] = feed else nextSubs.add(feed)
             if (schedule.showsOnTimeline) nextHidden.remove(source) else nextHidden.add(source)
         }
+        if (mirror) nextSubs.retainAll { it.record.url in seenUrls }
         return ConfigurationImport(nextSubs, nextHidden)
     }
 
