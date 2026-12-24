@@ -11,12 +11,10 @@ GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公�
 
 ## 安装
 
-如需使用 WebDAV 同步，请[从当前源码构建](#构建)。下方的 1.0.6 安装包发布于此功能加入之前。
-
-下载 [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst)，执行：
+下载 [Arch Linux x86_64 WebDAV 预发布版安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/live-watcher-1.0.6-2-x86_64.pkg.tar.zst)，执行：
 
 ```sh
-sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.6-2-x86_64.pkg.tar.zst
 ```
 
 ## 已实现功能
@@ -25,7 +23,7 @@ sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
 - **关注、直播卡片与主播详情**：输入 UID、个人空间链接或直播间链接添加关注；定时检测（15–3600 秒）与「立即检测」；直播中的 UP 主置顶为无边框 16:9 预览卡片，显示直播徽章、同接与已播时长；未开播与轮播主播以头像网格展示，点击可进入主播详情页（查看简介、直达直播间/B 站动态/周表、开关开播提醒与近期两周日程）。
 - **开播提醒**：freedesktop 通知；支持全局分区规则与单主播覆盖，支持关闭声音；首次添加已开播的主播不会补发提醒。
 - **周表与时间线**：导入 HTTPS / webcal ICS 订阅，关联主播或作为独立订阅；按本机时区以彩色日历条汇总，支持红线当前时间指示、切换周、展开已结束日程、显示/隐藏来源、管理订阅、失败时保留上次缓存。
-- **配置备份**：与 macOS 和 Android 互通的 JSON 配置文件，支持选择要导入或导出的项目。
+- **WebDAV 同步与配置备份**：支持通过 WebDAV 在 macOS、Android、Android 墨水屏版和 Linux 间同步配置（安装 `libsecret` 并启用桌面密钥环后可自动保存密码）；也支持与各平台互通的 JSON 配置文件选择性导入导出。
 - **外观**：跟随系统 / 日间 / 黑暗，五套配色圆点选择器（奶绿、纯白、纯黑、Claude、冬季），字号 12–22 pt，选择纯白/纯黑会同步切换模式。
 - **托盘**：StatusNotifierItem 菜单（打开窗口、正在直播的主播、立即检测、设置、退出）。
 - **桌面小组件替代**：独立浮动窗口，小 / 中 / 大三档（单场直播的中型窗口提供精选横排布局，小尺寸与列表项支持头像直播状态标识），只显示正在直播的主播，支持翻页与点击进入直播间。
@@ -42,6 +40,7 @@ sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
 | 周表 / 时间线 | HTTPS、webcal、按周与彩色日程汇总 | 相同，ICS 解析在 core |
 | 外观 | 3 模式、5 配色圆点、12–22 pt | 相同 |
 | 桌面小组件 | WidgetKit 小/中/大 | 浮动窗口（小/中/大），X11 下可置顶 |
+| WebDAV 同步 | 支持（钥匙串保存密码） | 支持（`libsecret` / `secret-tool` 保存密码） |
 | 配置导入与导出 | Live Watcher JSON 配置格式 | 同一格式，可双向迁移 |
 | 菜单栏 | NSStatusItem | StatusNotifierItem 托盘 |
 | 登录 | 无 | 无 |
@@ -54,7 +53,7 @@ sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
   `libxkbcommon-x11`、`wayland`、`libx11`、`libxcb`、`libxcursor`、`libxext`、
   `libxfixes`、`libxinerama`、`libxi`、`libxrandr`、`libxrender`、`libglvnd`、
   `mesa`、`xdg-utils`、`ca-certificates`（与 PKGBUILD 的 `depends` 一致）；
-  建议安装 `noto-fonts-cjk`、通知守护进程和 StatusNotifier 宿主。
+  建议安装 `libsecret`（保存 WebDAV 密码到桌面密钥环）、`noto-fonts-cjk`、通知守护进程和 StatusNotifier 宿主。
 
 ## 构建
 
@@ -135,7 +134,7 @@ macOS 版一致，可以把 macOS 的 `station.json` 直接复制到上表路径
 cd linux/packaging
 ./make-source.sh            # 生成源码包并构建/测试/打包
 ./make-source.sh --no-build # 只生成源码包
-sudo pacman -U live-watcher-1.0.6-1-x86_64.pkg.tar.zst
+sudo pacman -U live-watcher-1.0.6-2-x86_64.pkg.tar.zst
 ```
 
 `source` 指向本地 tarball，因此 `sha256sums=('SKIP')`，仅用于本地打包；
@@ -145,7 +144,7 @@ PKGBUILD 声明的运行时依赖：`glibc`、`gcc-libs`、`fontconfig`、`freet
 `libxkbcommon`、`libxkbcommon-x11`、`wayland`、`libx11`、`libxcb`、`libxcursor`、
 `libxext`、`libxfixes`、`libxinerama`、`libxi`、`libxrandr`、`libxrender`、
 `libglvnd`、`mesa`、`xdg-utils`、`ca-certificates`。这些 X11/Wayland 库由
-winit/glutin 在运行时 dlopen；可选安装 `noto-fonts-cjk`（CJK 字体）、通知守护进程
+winit/glutin 在运行时 dlopen；可选安装 `libsecret`（用 `secret-tool` 保存 WebDAV 密码到桌面密钥环）、`noto-fonts-cjk`（CJK 字体）、通知守护进程
 （dunst / mako）和 GNOME 的 AppIndicator 扩展（KDE 自带 StatusNotifier 宿主）。
 
 PKGBUILD 使用 `options=(!lto)`：makepkg 默认的 lto 选项会向 CFLAGS/LDFLAGS

@@ -2,11 +2,11 @@
 
 Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，可通过 UID、个人空间或直播间链接添加关注。
 
-**[WebDAV 预发布版](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5-webdav.1)** · macOS 14+ / Android 13+ / Android 墨水屏版 8.0+
+**[WebDAV 预发布版](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5-webdav.1)** · macOS 14+ / Android 13+ / Android 墨水屏版 8.0+ / Arch Linux x86_64
 
-[macOS 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android.apk) · [Android 墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android-EInk.apk)
+[macOS 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android.apk) · [Android 墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android-EInk.apk) · [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/live-watcher-1.0.6-2-x86_64.pkg.tar.zst)
 
-三个安装包内的版本号均为 1.0.5。Linux 的 WebDAV 功能可从[当前源码构建](linux/README.md#构建)。此前发布的 [Arch Linux 1.0.6 x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-1-x86_64.pkg.tar.zst) 尚未包含此功能。
+macOS 与两版 Android 安装包内的版本号均为 1.0.5，Arch Linux 安装包为 1.0.6-2（二进制版本号 1.0.6）。
 
 [1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [Arch 1.0.6 预发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.6) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
 
@@ -48,7 +48,7 @@ macOS、Android、Android 墨水屏版和 Linux 都可以在「设置 → WebDAV
 
 ## Arch Linux 移植版
 
-Rust 版支持直播检测、开播提醒、ICS 周表和与 macOS 和 Android 互通的配置文件。Arch 用户可从源码构建安装包。托盘和浮动小组件的窗口行为由桌面环境与显示协议决定。见 [Arch 使用与打包说明](linux/README.md)。
+Rust 版支持直播检测、开播提醒、ICS 周表、WebDAV 同步以及与 macOS 和 Android 互通的配置文件。提供 x86_64 预构建安装包，也可从源码构建。托盘和浮动小组件的窗口行为由桌面环境与显示协议决定。见 [Arch 使用与打包说明](linux/README.md)。
 
 ## Android 移植版
 
