@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.guzhengsvt.livewatcher.links.BiliClients
 import com.guzhengsvt.livewatcher.sync.DavAccount
 import com.guzhengsvt.livewatcher.sync.DavAction
 import com.guzhengsvt.livewatcher.sync.DavState
@@ -78,6 +79,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Error1
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Notifications
 import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.icon.symbol.Widget
@@ -88,6 +90,7 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 internal enum class SettingsSection(val title: String) {
     Appearance("外观"),
     Widgets("桌面小部件"),
+    BiliClient(BiliClients.TITLE),
     Detection("检测与提醒"),
     Configuration("导入导出"),
     WebDav("WebDAV 同步"),
@@ -184,6 +187,7 @@ internal fun SettingsPage(
                     }
 
                     SettingsSection.Widgets -> WidgetSettings()
+                    SettingsSection.BiliClient -> BiliClientSettings()
 
                     SettingsSection.Detection -> DetectionSettings(
                         preferences = preferences,
@@ -232,7 +236,7 @@ private fun SettingsRoot(
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SmallTitle(
-            text = "外观与显示",
+            text = "通用",
             textColor = sc.secondaryText,
             insideMargin = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
         )
@@ -251,6 +255,15 @@ private fun SettingsRoot(
                 title = "桌面小部件",
                 summary = "2×2、4×2 或 4×4",
                 onClick = { onSelect(SettingsSection.Widgets) },
+            )
+            GroupedDivider(startPadding = 44.dp)
+            val context = LocalContext.current
+            SettingsRow(
+                symbol = MiuixIcons.Symbol.Play,
+                badgeColor = sc.live,
+                title = BiliClients.TITLE,
+                summary = remember(context) { BiliClients.label(context, BiliClients.preferred(context)) },
+                onClick = { onSelect(SettingsSection.BiliClient) },
             )
         }
     }
@@ -561,6 +574,52 @@ private fun AppearanceSettings(
             color = sc.secondaryText,
         )
     }
+}
+
+@Composable
+private fun BiliClientSettings() {
+    val sc = LocalStationColors.current
+    val context = LocalContext.current
+    val options = remember(context) { BiliClients.options(context) }
+    var preferred by remember(context) { mutableStateOf(BiliClients.preferred(context)) }
+    GroupedCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        options.forEachIndexed { index, (pkg, title) ->
+            if (index > 0) GroupedDivider()
+            val checked = pkg == preferred
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clickable(role = Role.RadioButton) {
+                        BiliClients.select(context, pkg)
+                        preferred = pkg
+                    }
+                    .semantics { selected = checked },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    fontSize = 15.sp,
+                    color = if (checked) sc.accent else sc.primaryText,
+                )
+                if (checked) {
+                    Symbol(
+                        symbol = MiuixIcons.Symbol.Ok,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        weight = SymbolWeights.Medium,
+                        tint = sc.accent,
+                    )
+                }
+            }
+        }
+    }
+    Text(
+        text = "选择打开直播间和个人空间的客户端。小部件和开播通知也使用此设置。所选客户端无法打开某类链接时，会自动尝试其他客户端。",
+        fontSize = 12.sp,
+        color = sc.secondaryText,
+    )
 }
 
 @Composable

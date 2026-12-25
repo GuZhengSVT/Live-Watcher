@@ -1,8 +1,8 @@
 # Live Watcher macOS 使用说明
 
-Live Watcher 支持 macOS 14 及以上。下载 [macOS 1.0.5 WebDAV 预发布版通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg)，打开后将 **Live Watcher** 拖到 **Applications（应用程序）**。启动后，可从 macOS 菜单栏选择「打开 Live Watcher」进入主界面。
+Live Watcher 支持 macOS 14 及以上。下载 [macOS 1.0.6 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-macOS-universal.dmg)，打开后将 **Live Watcher** 拖到 **Applications（应用程序）**。启动后，可从 macOS 菜单栏选择「打开 Live Watcher」进入主界面。
 
-1.0.5 延续 Apple Development 签名，未经过 Apple 公证。若系统拦截首次启动，可查看 Apple 的说明。 [Apple 的安全设置说明](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
+1.0.6 延续 Apple Development 签名，未经过 Apple 公证。若系统拦截首次启动，可查看 Apple 的说明。 [Apple 的安全设置说明](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 
 [Android 使用说明](../android/README.md) · [Arch Linux 使用说明](../linux/README.md)
 

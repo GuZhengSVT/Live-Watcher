@@ -2,13 +2,20 @@
 
 Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒和订阅主播周表。无需登录 B 站，可通过 UID、个人空间或直播间链接添加关注。
 
-**[WebDAV 预发布版](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5-webdav.1)** · macOS 14+ / Android 13+ / Android 墨水屏版 8.0+ / Arch Linux x86_64
+## [Live Watcher 1.0.6 正式版](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.6)
 
-[macOS 通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-macOS-universal.dmg) · [Android 标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android.apk) · [Android 墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/Live-Watcher-1.0.5-Android-EInk.apk) · [Arch Linux x86_64 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/live-watcher-1.0.6-2-x86_64.pkg.tar.zst)
+| 平台 | 安装包 | 使用说明 |
+| --- | --- | --- |
+| macOS 14+ · Apple 芯片与 Intel | [通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-macOS-universal.dmg) | [安装与菜单栏设置](macos/README.md) |
+| Android 13+ · arm64-v8a、x86_64 | [标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-Android.apk) | [安装与桌面小部件](android/README.md) |
+| Android 8.0+ · 墨水屏设备 | [墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-Android-EInk.apk) | [墨水屏设置与看板](android-eink/README.md) |
+| Arch Linux · x86_64 | [1.0.6-2 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-2-x86_64.pkg.tar.zst) | [安装与打包](linux/README.md) |
 
-macOS 与两版 Android 安装包内的版本号均为 1.0.5，Arch Linux 安装包为 1.0.6-2（二进制版本号 1.0.6）。
+四端均支持 [WebDAV 同步](#webdav-同步)。两版 Android 可在「设置 → B 站链接打开方式」选择 BiliPai、哔哩哔哩或其他兼容客户端，分别打开直播间和个人空间。此偏好仅保存在本机。
 
-[1.0.5 发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.5) · [Arch 1.0.6 预发布说明](https://github.com/GuZhengSVT/Live-Watcher/releases/tag/v1.0.6) · [macOS 使用说明](macos/README.md) · [开发说明](<docs/开发说明.md>)
+macOS 应用使用 Apple Development 签名，未经过 Apple 公证。Arch Linux 沿用 WebDAV 预发布版的 1.0.6-2 包，已安装该包的用户无需重复安装。
+
+[开发说明](<docs/开发说明.md>)
 
 ## 界面预览
 
@@ -52,7 +59,7 @@ Rust 版支持直播检测、开播提醒、ICS 周表、WebDAV 同步以及与 
 
 ## Android 移植版
 
-Android 13+ 版本使用共享 Rust 核心和 Miuix，支持双列直播卡片、五套配色和 HyperOS 桌面小部件。高斯模糊、液态玻璃可在外观设置中切换，点击直播卡片或小部件可直达哔哩哔哩客户端。见 [Android 使用与构建说明](android/README.md)。
+Android 13+ 版本使用共享 Rust 核心和 Miuix，支持双列直播卡片、五套配色和 HyperOS 桌面小部件。高斯模糊、液态玻璃可在外观设置中切换，点击直播卡片、小部件或开播通知可用所选客户端直达直播间。见 [Android 使用与构建说明](android/README.md)。
 
 ## Android 墨水屏版
 

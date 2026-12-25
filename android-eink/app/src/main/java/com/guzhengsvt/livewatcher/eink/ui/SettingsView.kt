@@ -24,6 +24,7 @@ import com.guzhengsvt.livewatcher.eink.core.Preferences
 import com.guzhengsvt.livewatcher.eink.data.EinkImageLoader
 import com.guzhengsvt.livewatcher.eink.data.LinkOpener
 import com.guzhengsvt.livewatcher.eink.data.LiveNotifier
+import com.guzhengsvt.livewatcher.links.BiliClients
 import com.guzhengsvt.livewatcher.sync.DavAccount
 import com.guzhengsvt.livewatcher.sync.DavAction
 import com.guzhengsvt.livewatcher.sync.DavState
@@ -32,6 +33,7 @@ import kotlin.math.roundToInt
 
 internal enum class SettingsSection(val title: String) {
     Display("墨水屏显示与操控"),
+    BiliClient(BiliClients.TITLE),
     Detection("检测与提醒"),
     Configuration("导入导出"),
     WebDav("WebDAV 同步"),
@@ -186,6 +188,7 @@ internal class SettingsView(
         when (section) {
             null -> renderRoot(body)
             SettingsSection.Display -> renderDisplaySettings(body)
+            SettingsSection.BiliClient -> renderBiliClientSettings(body)
             SettingsSection.Detection -> renderDetectionSettings(body)
             SettingsSection.Configuration -> renderConfigurationSettings(body)
             SettingsSection.WebDav -> renderWebDavSettings(body)
@@ -269,10 +272,14 @@ internal class SettingsView(
         }.joinToString(" · ")
         val detectionSummary = "每 ${preferences.interval} 秒 · ${if (preferences.alerts) "已开启提醒" else "提醒已关闭"}"
 
-        addSectionHeader(body, "墨水屏与桌面")
+        addSectionHeader(body, "通用")
         val card1 = style.card(paddingDp = 12, borderDp = 1f).apply {
             addView(navRow("墨水屏显示与操控", displaySummary) {
                 onSelectSection?.invoke(SettingsSection.Display)
+            })
+            addView(style.divider(1f, style.palette.hairline))
+            addView(navRow(BiliClients.TITLE, BiliClients.label(context, BiliClients.preferred(context))) {
+                onSelectSection?.invoke(SettingsSection.BiliClient)
             })
         }
         body.addView(card1)
@@ -304,6 +311,25 @@ internal class SettingsView(
             })
         }
         body.addView(card3)
+    }
+
+    private fun renderBiliClientSettings(body: LinearLayout) {
+        val preferred = BiliClients.preferred(context)
+        for ((pkg, title) in BiliClients.options(context)) {
+            body.addView(
+                style.button(title, primary = pkg == preferred) {
+                    BiliClients.select(context, pkg)
+                    render(resetScroll = false)
+                },
+                LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = style.dp(8)
+                },
+            )
+        }
+        body.addView(style.label(
+            "选择打开直播间和个人空间的客户端。所选客户端不支持该链接时，会尝试其他客户端，最后用浏览器打开。",
+            12f, color = style.palette.secondaryInk,
+        ))
     }
 
     private fun renderDisplaySettings(body: LinearLayout) {

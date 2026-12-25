@@ -11,11 +11,13 @@ GUI 与托盘位于本目录的 `src/`。核心逻辑（主播模型、B 站公�
 
 ## 安装
 
-下载 [Arch Linux x86_64 WebDAV 预发布版安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.5-webdav.1/live-watcher-1.0.6-2-x86_64.pkg.tar.zst)，执行：
+下载 [Arch Linux x86_64 1.0.6-2 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-2-x86_64.pkg.tar.zst)，执行：
 
 ```sh
 sudo pacman -U live-watcher-1.0.6-2-x86_64.pkg.tar.zst
 ```
+
+已安装 WebDAV 预发布包 1.0.6-2 的用户无需重复安装。使用 1.0.6-1 的用户可通过上面的命令升级，获得 WebDAV 同步功能。
 
 ## 已实现功能
 
