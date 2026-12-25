@@ -13,3 +13,7 @@ dist/
 /linux/packaging/*.tar.gz
 /linux/packaging/*.pkg.tar.*
 /linux/packaging/.source-stage.*/
+
+/.winbuild/
+/windows/bin/
+/windows/obj/

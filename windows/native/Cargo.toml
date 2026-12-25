@@ -1,0 +1,14 @@
+[package]
+name = "livewatcher-windows"
+version.workspace = true
+edition = "2024"
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+livewatcher-commands = { path = "../../shared/commands", features = ["webdav"] }

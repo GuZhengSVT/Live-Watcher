@@ -11,6 +11,8 @@ pub mod ics;
 pub mod model;
 pub mod schedule;
 pub mod store;
+#[cfg(feature = "webdav")]
+pub mod webdav;
 
 pub use bilibili::{Bilibili, LiveArea, LiveSubarea};
 pub use ics::{CalendarEvent, ICalendar, Occurrence, Week, Weekday};

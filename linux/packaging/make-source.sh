@@ -63,7 +63,7 @@ mkdir -p "$stage/live-watcher-rs"
 # 保留 Cargo 成员间的相对路径，只归档构建、测试和打包所需的源码。
 COPYFILE_DISABLE=1 tar -C "$repo_root" --exclude='.DS_Store' --exclude='._*' -cf - \
   Cargo.toml Cargo.lock "${licenses[@]}" \
-  shared/rust android/native linux/Cargo.toml linux/README.md linux/src \
+  shared/rust shared/commands windows/native android/native linux/Cargo.toml linux/README.md linux/src \
   linux/packaging/PKGBUILD linux/packaging/make-source.sh linux/packaging/live-watcher.desktop \
   linux/packaging/live-watcher.svg linux/packaging/live-watcher.png \
   | tar -C "$stage/live-watcher-rs" -xf -

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["shared/rust", "linux", "android/native"]
+members = ["shared/rust", "linux", "android/native", "shared/commands", "windows/native"]
 
 [workspace.package]
 version = "1.0.6"

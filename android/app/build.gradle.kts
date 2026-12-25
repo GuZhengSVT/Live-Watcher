@@ -67,6 +67,8 @@ androidComponents.onVariants { variant ->
             workspaceDir.file("Cargo.lock"),
             workspaceDir.file("linux/Cargo.toml"),
             workspaceDir.dir("shared/rust"),
+              workspaceDir.dir("shared/commands"),
+              workspaceDir.file("windows/native/Cargo.toml"),
             workspaceDir.dir("android/native"),
         )
         sdkDirectory.set(sdkPath ?: "")

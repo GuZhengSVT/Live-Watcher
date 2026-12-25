@@ -1,0 +1,20 @@
+[package]
+name = "livewatcher-commands"
+version.workspace = true
+edition = "2024"
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+webdav = ["livewatcher-core/webdav"]
+
+[dependencies]
+livewatcher-core = { path = "../rust" }
+chrono.workspace = true
+chrono-tz.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+uuid.workspace = true

@@ -10,7 +10,7 @@ use crate::theme::ScaledStyle;
 use crate::ui::common::{
     accent_button, destructive_button, grouped_box, muted_label, secondary_button, toggle_switch,
 };
-use crate::webdav::{self, Account, Action, Completion, Profile, Transfer};
+use crate::webdav::{self, Account, Action, Completion, LocalProfile, Profile, Transfer};
 
 pub struct WebDavSettings {
     saved: Profile,

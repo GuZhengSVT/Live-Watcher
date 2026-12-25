@@ -6,14 +6,17 @@ Live Watcher 用来查看关注的 B 站 UP 主是否开播、接收开播提醒
 
 | 平台 | 安装包 | 使用说明 |
 | --- | --- | --- |
+| Windows 10（19041+）/ 11 · x64 | [1.0.6.2 EXE 安装器](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6.2-Windows-x64-Setup.exe) | [安装、托盘与构建](windows/README.md) |
 | macOS 14+ · Apple 芯片与 Intel | [通用 DMG](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-macOS-universal.dmg) | [安装与菜单栏设置](macos/README.md) |
 | Android 13+ · arm64-v8a、x86_64 | [标准版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-Android.apk) | [安装与桌面小部件](android/README.md) |
 | Android 8.0+ · 墨水屏设备 | [墨水屏版 APK](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/Live-Watcher-1.0.6-Android-EInk.apk) | [墨水屏设置与看板](android-eink/README.md) |
 | Arch Linux · x86_64 | [1.0.6-2 安装包](https://github.com/GuZhengSVT/Live-Watcher/releases/download/v1.0.6/live-watcher-1.0.6-2-x86_64.pkg.tar.zst) | [安装与打包](linux/README.md) |
 
-四端均支持 [WebDAV 同步](#webdav-同步)。两版 Android 可在「设置 → B 站链接打开方式」选择 BiliPai、哔哩哔哩或其他兼容客户端，分别打开直播间和个人空间。此偏好仅保存在本机。
+五端均支持 [WebDAV 同步](#webdav-同步)。两版 Android 可在「设置 → B 站链接打开方式」选择 BiliPai、哔哩哔哩或其他兼容客户端，分别打开直播间和个人空间。此偏好仅保存在本机。
 
 macOS 应用使用 Apple Development 签名，未经过 Apple 公证。Arch Linux 沿用 WebDAV 预发布版的 1.0.6-2 包，已安装该包的用户无需重复安装。
+
+Windows 安装器未签名，已包含 .NET 和 Windows App SDK。升级前请从系统托盘退出旧版。
 
 [开发说明](<docs/开发说明.md>)
 
@@ -41,7 +44,7 @@ macOS 应用使用 Apple Development 签名，未经过 Apple 公证。Arch Linu
 
 ## WebDAV 同步
 
-macOS、Android、Android 墨水屏版和 Linux 都可以在「设置 → WebDAV 同步」中使用同一份配置。同步包含关注列表、单独提醒、全局检测与提醒、外观、周表订阅与时间线显示。设备专属选项和 WebDAV 凭据留在本机。
+Windows、macOS、Android、Android 墨水屏版和 Linux 都可以在「设置 → WebDAV 同步」中使用同一份配置。同步包含关注列表、单独提醒、全局检测与提醒、外观、周表订阅与时间线显示。设备专属选项和 WebDAV 凭据留在本机。
 
 1. 在已有配置的设备上填写 WebDAV 目录、用户名和应用密码，点击「立即同步」。支持 `https://` 和 `http://`，可以指定端口。目录必须已存在，默认文件名为 `LiveWatcher-config.json`，也可以直接填写以 `.json` 结尾的完整文件地址。
 2. 在其他设备上填写同一地址，选择「下载远端」并确认。**下载会替换本机的五项配置，之后取消关注和移除周表也会同步。** 如需合并两份不同的列表，请先用「导入导出」合并，再用「上传本机」更新远端。
